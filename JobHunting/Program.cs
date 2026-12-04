@@ -26,6 +26,7 @@ builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"))
 builder.Services.AddScoped<IJobApplicationService, JobApplicationService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IResumeService, ResumeService>();
 
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 // Password hasher

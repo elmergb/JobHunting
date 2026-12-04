@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace JobHunting.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/job/application")]
     [Produces("application/json")]
     public class JobApplicationController : ControllerBase
@@ -18,7 +19,6 @@ namespace JobHunting.Controllers
             _service = service;
         }
 
-        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Create(CreateJobApplicationRequest request, CancellationToken ct = default)
         {
