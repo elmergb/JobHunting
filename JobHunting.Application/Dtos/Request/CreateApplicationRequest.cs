@@ -6,7 +6,6 @@ using System.Text;
 namespace JobHunting.Application.Dtos.Request
 {
     public record CreateApplicationRequest(
-        Guid CompanyId,
         string JobTitle,
         string? JobDescription,
         decimal? SalaryExpectation,
@@ -14,6 +13,9 @@ namespace JobHunting.Application.Dtos.Request
         string SourceType,     
         string? SourceUrl,
         string? ReferralName,
-        string WorkType
+        string WorkType,
+        decimal? PostedSalaryAmount = null,
+        DateTime? AppliedDate = null,
+        string? Status = null
     );
 }

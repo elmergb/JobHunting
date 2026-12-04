@@ -76,6 +76,8 @@ namespace JobHunting.Domain.Entities
             AddDomainEvent(new StatusChangedEvent(Id, oldStatus, Status));
         }
 
+        public void SetPostedSalaryRange(Money range) => PostedSalaryRange = range;
+
         public void MoveToStatus(ApplicationStatus newStatus, string? reason = null)
         {
             if (!CanTransitionTo(newStatus))

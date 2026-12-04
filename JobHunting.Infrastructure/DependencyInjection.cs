@@ -1,6 +1,8 @@
 ﻿using JobHunting.Domain.Repositories;
 using JobHunting.Infrastructure.Persistence;
 using JobHunting.Infrastructure.Persistence.Repositories;
+using JobHunting.Application.Services.Interface;
+using JobHunting.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -26,7 +28,11 @@ namespace JobHunting.Infrastructure
 
             services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
             services.AddScoped<ICompanyRepository, CompanyRepository>();
+            services.AddScoped<IUnitOfWork, EfUnitOfWork>();
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IDocumentRepository, DocumentRepository>();
+            services.AddSingleton<IResumeFileStore>(_ => new LocalResumeFileStore(
+                configuration["ResumeStorage:RootPath"] ?? Path.Combine(AppContext.BaseDirectory, "App_Data", "resumes")));
             services.AddScoped(typeof(IRepository<,>), typeof(BaseRepository<,>));
 
             return services;

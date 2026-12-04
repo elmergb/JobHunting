@@ -51,6 +51,11 @@ namespace JobHunting.Infrastructure.Persistence.Configurations
             builder.Property(x => x.CreatedAt)
                 .IsRequired();
 
+            builder.Property(x => x.ContentType).HasMaxLength(150);
+            builder.Property(x => x.Label).HasMaxLength(60);
+            builder.Property(x => x.FileSizeBytes);
+            builder.Property(x => x.UploadedAt);
+
             // Indexes
             builder.HasIndex(x => x.UserId);
             builder.HasIndex(x => x.ApplicationId);

@@ -23,5 +23,9 @@ namespace JobHunting.Domain.Repositories
         /// Returns the master/base version of a document type for a user (e.g. master resume).
         /// </summary>
         Task<Document?> GetMasterAsync(string userId, DocumentType type, CancellationToken ct = default);
+        Task<Document?> GetResumeAsync(string userId, DocumentId id, CancellationToken ct = default);
+        Task AddResumeAsync(Document document, CancellationToken ct = default);
+        Task SetDefaultResumeAsync(string userId, DocumentId id, CancellationToken ct = default);
+        Task DeleteResumeAsync(Document document, CancellationToken ct = default);
     }
 }

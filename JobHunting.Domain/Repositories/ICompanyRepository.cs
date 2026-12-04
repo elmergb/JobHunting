@@ -8,5 +8,6 @@ namespace JobHunting.Domain.Repositories
 {
     public interface ICompanyRepository : IRepository<Company, CompanyId>
     {
+        Task<Company> GetOrCreateByNameAsync(string name, JobHunting.Domain.ValueObjects.Location? location, CancellationToken ct = default);
     }
 }

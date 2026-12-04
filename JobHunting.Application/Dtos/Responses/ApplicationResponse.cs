@@ -18,7 +18,12 @@ namespace JobHunting.Application.Dtos.Responses
         ApplicationStatus Status,
         DateTime AppliedDate,
         DateTime CreatedAt,
-        IReadOnlyList<InterviewResponse> Interviews
+        IReadOnlyList<InterviewResponse> Interviews,
+        string? CompanyIndustry = null,
+        string? CompanySize = null,
+        string? CompanyLocation = null,
+        string? Notes = null,
+        bool IsArchived = false
     );
 
     public record InterviewResponse(

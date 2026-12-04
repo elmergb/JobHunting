@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\JobHunting.Domain\JobHunting.Domain.csproj" />
+    <ProjectReference Include="..\JobHunting.Application\JobHunting.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

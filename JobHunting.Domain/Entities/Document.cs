@@ -16,6 +16,10 @@ namespace JobHunting.Domain.Entities
         public string? ParsedText { get; private set; }
         public bool IsMasterVersion { get; private set; }
         public DateTime CreatedAt { get; private set; }
+        public string? ContentType { get; private set; }
+        public long? FileSizeBytes { get; private set; }
+        public string? Label { get; private set; }
+        public DateTime? UploadedAt { get; private set; }
 
         private Document() { }
 
@@ -31,6 +35,32 @@ namespace JobHunting.Domain.Entities
                 IsMasterVersion = isMaster,
                 CreatedAt = DateTime.UtcNow
             };
+        }
+
+        public static Document CreateResume(string userId, string fileName, string storagePath, string contentType, long fileSizeBytes, string? label, bool isDefault)
+        {
+            var document = Create(userId, fileName, storagePath, DocumentType.Resume, isDefault);
+            document.ContentType = contentType;
+            document.FileSizeBytes = fileSizeBytes;
+            document.Label = label;
+            document.UploadedAt = document.CreatedAt;
+            return document;
+        }
+
+        public void ReplaceResume(string fileName, string storagePath, string contentType, long fileSizeBytes)
+        {
+            if (Type != DocumentType.Resume) throw new InvalidOperationException("Document is not a resume.");
+            FileName = fileName;
+            StoragePath = storagePath;
+            ContentType = contentType;
+            FileSizeBytes = fileSizeBytes;
+            UploadedAt = DateTime.UtcNow;
+        }
+
+        public void SetDefaultResume(bool isDefault)
+        {
+            if (Type != DocumentType.Resume) throw new InvalidOperationException("Document is not a resume.");
+            IsMasterVersion = isDefault;
         }
     }
 

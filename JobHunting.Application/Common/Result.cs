@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace JobHunting.Application.Common
 {
@@ -16,6 +17,7 @@ namespace JobHunting.Application.Common
 
     public class Error
     {
+        [JsonConverter(typeof(JsonStringEnumConverter))]
         public ErrorType Type { get; }
         public string Message { get; }
         public string? Code { get; }
