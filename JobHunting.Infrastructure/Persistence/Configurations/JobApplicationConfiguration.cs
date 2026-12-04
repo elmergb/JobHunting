@@ -14,6 +14,7 @@ namespace JobHunting.Infrastructure.Persistence.Configurations
         public void Configure(EntityTypeBuilder<JobApplication> builder)
         {
             builder.HasKey(x => x.Id);
+            builder.Property<int?>("LegacyStatus");
 
             // Ignore read-only properties that are just accessors
             builder.Ignore(x => x.Interviews);
@@ -44,6 +45,14 @@ namespace JobHunting.Infrastructure.Persistence.Configurations
                     .HasColumnName("PostedSalaryMin");
                 money.Property(m => m.Currency)
                     .HasColumnName("PostedSalaryCurrency");
+            });
+
+            builder.OwnsOne(x => x.Location, location =>
+            {
+                location.Property(x => x.City).HasColumnName("ApplicationLocationCity");
+                location.Property(x => x.State).HasColumnName("ApplicationLocationState");
+                location.Property(x => x.Country).HasColumnName("ApplicationLocationCountry");
+                location.Property(x => x.IsRemote).HasColumnName("ApplicationLocationIsRemote");
             });
 
             builder.OwnsOne(x => x.Source, source =>

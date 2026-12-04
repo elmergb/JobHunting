@@ -24,6 +24,22 @@ namespace JobHunting.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(a => a.Id == id, ct);
         }
 
+        // GetByIdAsync returns a tracked graph. DbSet.Update would mark new child rows Modified.
+        public override async Task UpdateAsync(JobApplication entity, CancellationToken ct = default)
+        {
+            if (_context.Entry(entity).State == EntityState.Detached)
+                throw new InvalidOperationException("Application updates require a tracked entity.");
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task UpdateWithStatusChangeAsync(JobApplication application, StatusChange statusChange, CancellationToken ct = default)
+        {
+            if (_context.Entry(application).State == EntityState.Detached)
+                throw new InvalidOperationException("Application updates require a tracked entity.");
+            _context.Entry(statusChange).State = EntityState.Added;
+            await _context.SaveChangesAsync(ct);
+        }
+
         public async Task<IReadOnlyList<JobApplication>> GetByUserIdAsync(string userId, CancellationToken ct = default)
         {
             return await _dbSet

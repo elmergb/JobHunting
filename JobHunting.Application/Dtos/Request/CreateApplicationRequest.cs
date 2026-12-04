@@ -16,6 +16,7 @@ namespace JobHunting.Application.Dtos.Request
         string WorkType,
         decimal? PostedSalaryAmount = null,
         DateTime? AppliedDate = null,
-        string? Status = null
+        string? Status = null,
+        ApplicationClosureReason? ClosureReason = null
     );
 }

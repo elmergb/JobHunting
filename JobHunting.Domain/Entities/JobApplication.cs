@@ -14,6 +14,7 @@ namespace JobHunting.Domain.Entities
     {
         public string UserId { get; private set; }
         public CompanyId CompanyId { get; private set; }
+        public Location? Location { get; private set; }
         public string JobTitle { get; private set; }
         public string? JobDescription { get; private set; }
         public Money? SalaryExpectation { get; private set; }
@@ -22,6 +23,7 @@ namespace JobHunting.Domain.Entities
         public ApplicationSource Source { get; private set; }
         public WorkType WorkType { get; private set; }
         public ApplicationStatus Status { get; private set; }
+        public ApplicationClosureReason? ClosureReason { get; private set; }
         public string? Notes { get; private set; }
         public bool IsArchived { get; private set; }
         public DateTime CreatedAt { get; private set; }
@@ -78,19 +80,39 @@ namespace JobHunting.Domain.Entities
 
         public void SetPostedSalaryRange(Money range) => PostedSalaryRange = range;
 
-        public void MoveToStatus(ApplicationStatus newStatus, string? reason = null)
+        public void UpdateJobTitle(string title)
         {
-            if (!CanTransitionTo(newStatus))
-                throw new DomainException($"Cannot transition from {Status} to {newStatus}");
+            if (string.IsNullOrWhiteSpace(title)) throw new DomainException("Job title is required");
+            JobTitle = title.Trim();
+        }
+
+        public void SetJobDescription(string? description) => JobDescription = description;
+        public void SetSalaryExpectation(Money? salary) => SalaryExpectation = salary;
+        public void UpdatePostedSalaryRange(Money? salary) => PostedSalaryRange = salary;
+        public void SetSource(ApplicationSource source) => Source = source;
+        public void SetWorkType(WorkType workType) => WorkType = workType;
+        public void SetAppliedDate(DateTime appliedDate) => AppliedDate = appliedDate;
+        public void SetNotes(string? notes) => Notes = notes;
+        public void SetLocation(Location location) => Location = location;
+
+        public void MoveToStatus(ApplicationStatus newStatus, string? reason = null, ApplicationClosureReason? closureReason = null)
+        {
+            if (!Enum.IsDefined(newStatus))
+                throw new DomainException($"Unsupported application status: {newStatus}");
+            if (closureReason is { } selectedReason && !Enum.IsDefined(selectedReason))
+                throw new DomainException("Unsupported closure reason");
+            if (newStatus != ApplicationStatus.Closed && closureReason is not null)
+                throw new DomainException("Closure reason is only valid for Closed applications");
+            if (Status == newStatus && ClosureReason == closureReason)
+                throw new DomainException($"Application is already {newStatus}");
 
             var oldStatus = Status;
+            var oldClosureReason = ClosureReason;
             Status = newStatus;
+            ClosureReason = closureReason;
 
-            _history.Add(new StatusChange(Id, oldStatus, newStatus, reason));
+            _history.Add(new StatusChange(Id, oldStatus, newStatus, reason, oldClosureReason, closureReason));
             AddDomainEvent(new StatusChangedEvent(Id, oldStatus, newStatus));
-
-            if (newStatus == ApplicationStatus.OfferReceived && Offer is null)
-                throw new DomainException("Cannot move to OfferReceived without an Offer entity");
         }
 
         public Interview ScheduleInterview(
@@ -113,7 +135,8 @@ namespace JobHunting.Domain.Entities
                 throw new DomainException("Application already has an offer");
 
             Offer = offer;
-            MoveToStatus(ApplicationStatus.OfferReceived, "Offer received");
+            if (Status != ApplicationStatus.Offer)
+                MoveToStatus(ApplicationStatus.Offer, "Offer received");
         }
 
         public void Archive()
@@ -121,24 +144,5 @@ namespace JobHunting.Domain.Entities
             IsArchived = true;
         }
 
-        private bool CanTransitionTo(ApplicationStatus newStatus)
-        {
-            // Define valid state machine transitions
-            return (Status, newStatus) switch
-            {
-                (ApplicationStatus.Wishlist, ApplicationStatus.Applied) => true,
-                (ApplicationStatus.Applied, ApplicationStatus.PhoneScreen) => true,
-                (ApplicationStatus.Applied, ApplicationStatus.Rejected) => true,
-                (ApplicationStatus.PhoneScreen, ApplicationStatus.Technical) => true,
-                (ApplicationStatus.PhoneScreen, ApplicationStatus.Rejected) => true,
-                (ApplicationStatus.Technical, ApplicationStatus.Onsite) => true,
-                (ApplicationStatus.Technical, ApplicationStatus.Rejected) => true,
-                (ApplicationStatus.Onsite, ApplicationStatus.OfferReceived) => true,
-                (ApplicationStatus.Onsite, ApplicationStatus.Rejected) => true,
-                (ApplicationStatus.OfferReceived, ApplicationStatus.Accepted) => true,
-                (ApplicationStatus.OfferReceived, ApplicationStatus.Declined) => true,
-                _ => false
-            };
-        }
     }
 }

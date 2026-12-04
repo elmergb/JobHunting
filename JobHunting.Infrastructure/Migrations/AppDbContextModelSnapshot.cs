@@ -157,6 +157,9 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Property<DateTime>("AppliedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ClosureReason")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uniqueidentifier");
 
@@ -172,6 +175,9 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Property<string>("JobTitle")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LegacyStatus")
+                        .HasColumnType("int");
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
@@ -237,11 +243,23 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Property<DateTime>("ChangedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("FromClosureReason")
+                        .HasColumnType("int");
+
                     b.Property<int>("FromStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LegacyFromStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LegacyToStatus")
                         .HasColumnType("int");
 
                     b.Property<string>("Reason")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ToClosureReason")
+                        .HasColumnType("int");
 
                     b.Property<int>("ToStatus")
                         .HasColumnType("int");
@@ -410,6 +428,36 @@ namespace JobHunting.Infrastructure.Migrations
 
             modelBuilder.Entity("JobHunting.Domain.Entities.JobApplication", b =>
                 {
+                    b.OwnsOne("JobHunting.Domain.ValueObjects.Location", "Location", b1 =>
+                        {
+                            b1.Property<Guid>("JobApplicationId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("City")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)")
+                                .HasColumnName("ApplicationLocationCity");
+
+                            b1.Property<string>("Country")
+                                .HasColumnType("nvarchar(max)")
+                                .HasColumnName("ApplicationLocationCountry");
+
+                            b1.Property<bool>("IsRemote")
+                                .HasColumnType("bit")
+                                .HasColumnName("ApplicationLocationIsRemote");
+
+                            b1.Property<string>("State")
+                                .HasColumnType("nvarchar(max)")
+                                .HasColumnName("ApplicationLocationState");
+
+                            b1.HasKey("JobApplicationId");
+
+                            b1.ToTable("JobApplications");
+
+                            b1.WithOwner()
+                                .HasForeignKey("JobApplicationId");
+                        });
+
                     b.OwnsOne("JobHunting.Domain.ValueObjects.Money", "PostedSalaryRange", b1 =>
                         {
                             b1.Property<Guid>("JobApplicationId")
@@ -478,6 +526,8 @@ namespace JobHunting.Infrastructure.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("JobApplicationId");
                         });
+
+                    b.Navigation("Location");
 
                     b.Navigation("PostedSalaryRange");
 

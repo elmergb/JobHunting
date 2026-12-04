@@ -16,6 +16,7 @@ namespace JobHunting.Application.Dtos.Responses
         ApplicationSource Source,
         WorkType WorkType,
         ApplicationStatus Status,
+        ApplicationClosureReason? ClosureReason,
         DateTime AppliedDate,
         DateTime CreatedAt,
         IReadOnlyList<InterviewResponse> Interviews,
@@ -23,7 +24,8 @@ namespace JobHunting.Application.Dtos.Responses
         string? CompanySize = null,
         string? CompanyLocation = null,
         string? Notes = null,
-        bool IsArchived = false
+        bool IsArchived = false,
+        Location? Location = null
     );
 
     public record InterviewResponse(

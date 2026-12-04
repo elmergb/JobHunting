@@ -6,17 +6,14 @@ namespace JobHunting.Domain
 {
     public enum ApplicationStatus
     {
-        Wishlist,       // Saved but not applied
-        Applied,        // Application sent
-        PhoneScreen,    // Recruiter/HR call
-        Technical,      // Coding/system design
-        Onsite,         // Final round
-        OfferReceived,  // They want you
-        Accepted,       // Hired!
-        Declined,       // You said no
-        Rejected,       // They said no
-        Withdrawn       // You pulled out
+        Wishlist,
+        Applied,
+        Interview,
+        Offer,
+        Closed
     }
+
+    public enum ApplicationClosureReason { Accepted, Declined, Rejected, Withdrawn }
 
     public enum InterviewType
     {
