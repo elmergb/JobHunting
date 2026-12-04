@@ -51,7 +51,7 @@ namespace JobHunting.Controllers
         public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateJobApplicationRequest request, CancellationToken ct = default) =>
             (await _service.UpdateAsync(id, request, ct)).ToActionResult(this);
 
-        /// <summary>Moves an application to a domain-supported next status.</summary>
+        /// <summary>Changes an owned application's status to any other supported status.</summary>
         [HttpPatch("{id:guid}/status")]
         [ProducesResponseType(typeof(JobHunting.Application.Dtos.Responses.ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
