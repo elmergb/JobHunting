@@ -35,5 +35,14 @@ namespace JobHunting.Controllers
             var result = await _service.GetByIdAsync(id, ct);
             return result.ToActionResult(this);
         }
+
+        [HttpPut("change/password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword([FromBody]ChangeProfile.ChangePassword password, CancellationToken ct = default)
+        {
+            var result = await _service.ChangePasswordAsync(password, ct);
+
+            return result.ToActionResult(this);
+        }
     }
 }

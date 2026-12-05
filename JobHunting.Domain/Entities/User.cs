@@ -46,6 +46,17 @@ namespace JobHunting.Domain.Entities
             PasswordHash = passwordHash;
         }
 
+        public void ChangePassword(string newPassword)
+        {
+            PasswordHash = newPassword;
+           
+        }
+
+        public void ChangeEmail(string newEmail)
+        {
+            Email = newEmail;
+        }
+
         public void Deactivate() => IsActive = false;
         public void Activate()   => IsActive = true;
     }

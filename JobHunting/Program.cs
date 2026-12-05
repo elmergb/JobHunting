@@ -20,7 +20,11 @@ builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // Jwt settings — bind from config so IOptions<JwtSettings> is injectable
-builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
+builder.Services.AddOptions<JwtSettings>()
+    .Bind(builder.Configuration.GetSection("Jwt"))
+    .Validate(x => x.AccessTokenExpiryMinutes > 0 && x.RefreshTokenExpiryDays > 0 && x.SessionLifetimeDays > 0,
+        "JWT and session lifetimes must be positive")
+    .ValidateOnStart();
 
 // Application services
 builder.Services.AddScoped<IJobApplicationService, JobApplicationService>();
@@ -45,6 +49,17 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var rawSessionId = context.Principal?.FindFirst("sid")?.Value;
+            if (!Guid.TryParse(rawSessionId, out var sessionId) ||
+                !await context.HttpContext.RequestServices.GetRequiredService<IRefreshSessionStore>()
+                    .IsActiveAsync(sessionId, DateTime.UtcNow, context.HttpContext.RequestAborted))
+                context.Fail("Session is no longer active");
+        }
+    };
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer           = true,

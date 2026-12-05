@@ -7,6 +7,7 @@ namespace JobHunting.Infrastructure.Persistence.Repositories;
 public sealed class CalendarRepository(AppDbContext db) : ICalendarRepository
 {
     public async Task<IReadOnlyList<JobApplication>> GetApplicationsAsync(string userId, DateTime start, DateTime end, DateTime startDate, DateTime endDate, CancellationToken ct) =>
+
         await db.JobApplications.AsNoTracking().Include("_interviews").Include(x => x.Offer)
             .Where(x => x.UserId == userId &&
                 (x.AppliedDate >= startDate && x.AppliedDate < endDate ||
@@ -20,7 +21,16 @@ public sealed class CalendarRepository(AppDbContext db) : ICalendarRepository
 
     public Task<CalendarEvent?> GetEventAsync(Guid id, string userId, CancellationToken ct) =>
         db.CalendarEvents.FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId, ct);
-    public async Task AddAsync(CalendarEvent item, CancellationToken ct) { db.CalendarEvents.Add(item); await db.SaveChangesAsync(ct); }
-    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
-    public async Task DeleteAsync(CalendarEvent item, CancellationToken ct) { db.CalendarEvents.Remove(item); await db.SaveChangesAsync(ct); }
+    public async Task AddAsync(CalendarEvent item, CancellationToken ct)
+    { 
+        db.CalendarEvents.Add(item); 
+        await db.SaveChangesAsync(ct); 
+    }
+    public Task SaveAsync(CancellationToken ct) => 
+        db.SaveChangesAsync(ct);
+    public async Task DeleteAsync(CalendarEvent item, CancellationToken ct)
+    { 
+        db.CalendarEvents.Remove(item); 
+        await db.SaveChangesAsync(ct); 
+    }
 }

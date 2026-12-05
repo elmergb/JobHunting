@@ -11,5 +11,6 @@ namespace JobHunting.Application.Services.Interface
     {
         Task<Result<UserResponse>> CreateAsync(CreateUserRequest request, CancellationToken ct = default);
         Task<Result<UserResponse>> GetByIdAsync(Guid userId, CancellationToken ct = default);
+        Task<Result<string>> ChangePasswordAsync(ChangeProfile.ChangePassword password, CancellationToken ct = default);
     }
 }

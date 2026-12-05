@@ -19,12 +19,16 @@ public sealed class CalendarService(ICalendarRepository calendar, IJobApplicatio
         if (UserId is null) return Result<IReadOnlyList<CalendarEntryResponse>>.Failure(Error.Unauthorized("Not authenticated"));
         if (start == default || end <= start || end > start.AddYears(2))
             return Result<IReadOnlyList<CalendarEntryResponse>>.Failure(Error.Invalid("A date range of up to two years is required"));
+
         var fromDate = startDate?.Date ?? start.Date;
         var toDate = endDate?.Date ?? end.Date;
+
         if (toDate <= fromDate) return Result<IReadOnlyList<CalendarEntryResponse>>.Failure(Error.Invalid("Invalid calendar date range"));
+
         var items = new List<CalendarEntryResponse>();
         var apps = await calendar.GetApplicationsAsync(UserId, start, end, fromDate, toDate, ct);
         var companyNames = new Dictionary<CompanyId, string?>();
+
         foreach (var app in apps)
         {
             if (!companyNames.TryGetValue(app.CompanyId, out var company))

@@ -36,14 +36,19 @@ namespace JobHunting.Controllers
         public async Task<IActionResult> Refresh(CancellationToken ct = default)
         {
             if (!TrustedOrigin()) return Forbid();
+
             Request.Cookies.TryGetValue(RefreshCookie, out var token);
+
             var result = await _service.RefreshAsync(token, ct);
+
             if (result.IsFailure)
             {
                 ClearRefreshCookie();
                 return result.ToActionResult(this);
             }
+
             SetRefreshCookie(result.Value!);
+
             return Ok(result.Value!.Access);
         }
 
@@ -59,14 +64,20 @@ namespace JobHunting.Controllers
 
         private bool TrustedOrigin()
         {
-            if (!Request.Headers.TryGetValue("Origin", out var origin)) return true;
-            return _configuration.GetSection("Auth:AllowedOrigins").Get<string[]>()?.Contains(origin.ToString(), StringComparer.OrdinalIgnoreCase) == true;
+            if (!Request.Headers.TryGetValue("Origin", out var origin))
+                return true;
+
+            return _configuration.GetSection("Auth:AllowedOrigins").
+                Get<string[]>()?.Contains(origin.ToString(), 
+                StringComparer.OrdinalIgnoreCase) == true;
         }
 
         private void SetRefreshCookie(JobHunting.Application.Dtos.Responses.AuthTokens tokens) =>
-            Response.Cookies.Append(RefreshCookie, tokens.RefreshToken, CookieOptions(tokens.RefreshExpiresAt));
+            Response.Cookies.Append(RefreshCookie, tokens.RefreshToken,
+                CookieOptions(tokens.RefreshExpiresAt));
 
-        private void ClearRefreshCookie() => Response.Cookies.Delete(RefreshCookie, CookieOptions(DateTime.UtcNow));
+        private void ClearRefreshCookie() => 
+            Response.Cookies.Delete(RefreshCookie, CookieOptions(DateTime.UtcNow));
 
         private CookieOptions CookieOptions(DateTime expiry) => new()
         {

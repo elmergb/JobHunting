@@ -4,7 +4,7 @@ public sealed class AuthSession
 {
     private AuthSession() { }
     public Guid Id { get; private set; }
-    public JobHunting.Domain.Primatives.UserId UserId { get; private set; }
+    public JobHunting.Domain.Primatives.UserId UserId { get; private set; } = null!;
     public User User { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }

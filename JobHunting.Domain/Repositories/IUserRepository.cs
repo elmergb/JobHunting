@@ -10,4 +10,5 @@ namespace JobHunting.Domain.Repositories
     {
         Task<User?> GetByEmailAsync(string email, CancellationToken ct = default);
     }
+
 }

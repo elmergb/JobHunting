@@ -62,14 +62,14 @@ namespace JobHunting.Application.Services.Service
             if (verificationResult == PasswordVerificationResult.Failed)
                 return Result<AuthTokens>.Failure(Error.Invalid("Invalid email or password"));
 
-            var accessToken = GenerateAccessToken(user);
-            var accessTokenExpiry = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes);
-
             var now = DateTime.UtcNow;
             var refreshToken = GenerateRefreshToken();
             var absoluteExpiry = now.AddDays(_jwtSettings.SessionLifetimeDays);
             var refreshTokenExpiry = Min(now.AddDays(_jwtSettings.RefreshTokenExpiryDays), absoluteExpiry);
-            await _sessions.CreateAsync(user.Id.Value, Hash(refreshToken), now, absoluteExpiry, refreshTokenExpiry, ct);
+
+            var sessionId = await _sessions.CreateAsync(user.Id.Value, Hash(refreshToken), now, absoluteExpiry, refreshTokenExpiry, ct);
+            var accessToken = GenerateAccessToken(user, sessionId);
+            var accessTokenExpiry = now.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes);
 
             return Result<AuthTokens>.Success(new AuthTokens(new LoginResponse(
                 UserId: user.Id.Value,
@@ -85,20 +85,22 @@ namespace JobHunting.Application.Services.Service
         {
             if (string.IsNullOrWhiteSpace(refreshToken))
                 return Result<AuthTokens>.Failure(Error.Unauthorized("Refresh session is unavailable"));
+
             var nextToken = GenerateRefreshToken();
             var now = DateTime.UtcNow;
-            var userId = await _sessions.RotateAsync(Hash(refreshToken), Hash(nextToken), now,
+            var session = await _sessions.RotateAsync(Hash(refreshToken), Hash(nextToken), now,
                 TimeSpan.FromDays(_jwtSettings.RefreshTokenExpiryDays), ct);
-            if (userId is null)
+
+            if (session is null)
                 return Result<AuthTokens>.Failure(Error.Unauthorized("Refresh session is unavailable"));
-            var user = await _userRepository.GetByIdAsync(new UserId(userId.Value), ct);
+            var user = await _userRepository.GetByIdAsync(new UserId(session.Value.UserId), ct);
             if (user is null || !user.IsActive)
             {
                 await _sessions.RevokeAsync(Hash(nextToken), now, ct);
                 return Result<AuthTokens>.Failure(Error.Unauthorized("Refresh session is unavailable"));
             }
             var access = new LoginResponse(user.Id.Value, user.Email, user.FirstName, user.LastName,
-                GenerateAccessToken(user), now.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes));
+                GenerateAccessToken(user, session.Value.SessionId), now.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes));
             // The store bounds each rotation by the absolute session expiry.
             var expiry = Min(now.AddDays(_jwtSettings.RefreshTokenExpiryDays),
                 await _sessions.GetSessionExpiryAsync(Hash(nextToken), ct));
@@ -142,7 +144,7 @@ namespace JobHunting.Application.Services.Service
                 CreatedAt: user.CreatedAt
             );
 
-        private string GenerateAccessToken(User user)
+        private string GenerateAccessToken(User user, Guid sessionId)
         {
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Secret));
             var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -153,7 +155,8 @@ namespace JobHunting.Application.Services.Service
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(JwtRegisteredClaimNames.GivenName, user.FirstName),
                 new Claim(JwtRegisteredClaimNames.FamilyName, user.LastName),
-                new Claim(JwtRegisteredClaimNames.Jti,   Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti,   Guid.NewGuid().ToString()),
+                new Claim("sid", sessionId.ToString())
             };
 
             var token = new JwtSecurityToken(

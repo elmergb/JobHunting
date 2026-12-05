@@ -12,4 +12,9 @@ public sealed class EfUnitOfWork(AppDbContext context) : IUnitOfWork
         await transaction.CommitAsync(ct);
         return result;
     }
+
+    public Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        return context.SaveChangesAsync(ct);
+    }
 }
