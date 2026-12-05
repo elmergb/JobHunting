@@ -25,6 +25,7 @@ namespace JobHunting.Application.Services.Service
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<JobApplicationService> _logger;
         private readonly ICurrentUserService _currentUser;
+        private readonly ScheduleConflictService _conflicts;
    
         public JobApplicationService(
             IJobApplicationRepository applicationRepository,
@@ -32,7 +33,8 @@ namespace JobHunting.Application.Services.Service
             IDocumentRepository documentRepository,
             IUnitOfWork unitOfWork,
             ILogger<JobApplicationService> logger,
-            ICurrentUserService currentUser)
+            ICurrentUserService currentUser,
+            ScheduleConflictService conflicts)
         {
             _applicationRepository = applicationRepository;
             _companyRepository = companyRepository;
@@ -40,6 +42,7 @@ namespace JobHunting.Application.Services.Service
             _unitOfWork = unitOfWork;
             _logger = logger;
             _currentUser = currentUser;
+            _conflicts = conflicts;
         }
 
         public async Task<Result<ApplicationResponse>> CreateAsync(CreateJobApplicationRequest request, CancellationToken ct = default)
@@ -121,12 +124,12 @@ namespace JobHunting.Application.Services.Service
                     workType: workType);
                 if (request.Application.PostedSalaryAmount is > 0)
                     savedApplication.SetPostedSalaryRange(new Money(request.Application.PostedSalaryAmount.Value, request.Application.SalaryCurrency ?? "USD"));
-                var appliedDate = request.Application.AppliedDate ?? DateTime.UtcNow;
                 if (initialStatus == ApplicationStatus.Applied)
-                    savedApplication.Apply(appliedDate);
+                    savedApplication.Apply(request.Application.AppliedDate ?? DateTime.UtcNow);
                 else
                 {
-                    savedApplication.SetAppliedDate(appliedDate);
+                    if (initialStatus != ApplicationStatus.Wishlist && request.Application.AppliedDate is { } actualAppliedDate)
+                        savedApplication.SetAppliedDate(actualAppliedDate);
                     if (initialStatus != ApplicationStatus.Wishlist)
                         savedApplication.MoveToStatus(initialStatus, closureReason: closureReason);
                 }
@@ -178,14 +181,16 @@ namespace JobHunting.Application.Services.Service
 
         public async Task<Result<InterviewResponse>> ScheduleInterviewAsync(Guid applicationId, ScheduleInterviewRequest request, CancellationToken ct = default)
         {
-            if (request.ScheduledAt <= DateTime.UtcNow)
-                return Result<InterviewResponse>.Failure(Error.Invalid("Scheduled date must be in the future"));
-
-            var appId = new ApplicationId(applicationId);
-            var application = await _applicationRepository.GetByIdAsync(appId, ct);
+            var application = await OwnedApplicationAsync(applicationId, ct);
 
             if (application is null)
                 return Result<InterviewResponse>.Failure(Error.NotFound("Application not found"));
+            if (ValidateInterview(request) is { } validation)
+                return Result<InterviewResponse>.Failure(validation);
+
+            var conflict = await _conflicts.CheckAsync(application.UserId, request.ScheduledAt,
+                request.ScheduledAt.AddMinutes(request.DurationMinutes), null, request.AcknowledgedConflictIds, ct);
+            if (conflict is not null) return Result<InterviewResponse>.Failure(conflict);
 
             // DomainException from ScheduleInterview bubbles up to GlobalExceptionMiddleware
             var interview = application.ScheduleInterview(
@@ -201,6 +206,51 @@ namespace JobHunting.Application.Services.Service
 
             var response = MapToInterviewResponse(interview);
             return Result<InterviewResponse>.Success(response);
+        }
+
+        public async Task<Result<InterviewResponse>> GetInterviewAsync(Guid applicationId, Guid interviewId, CancellationToken ct = default)
+        {
+            var application = await OwnedApplicationAsync(applicationId, ct);
+            var interview = application?.Interviews.FirstOrDefault(item => item.Id.Value == interviewId);
+            return interview is null
+                ? Result<InterviewResponse>.Failure(Error.NotFound("Interview not found"))
+                : Result<InterviewResponse>.Success(MapToInterviewResponse(interview));
+        }
+
+        public async Task<Result<InterviewResponse>> RescheduleInterviewAsync(Guid applicationId, Guid interviewId, ScheduleInterviewRequest request, CancellationToken ct = default)
+        {
+            var application = await OwnedApplicationAsync(applicationId, ct);
+            var interview = application?.Interviews.FirstOrDefault(item => item.Id.Value == interviewId);
+            if (interview is null) return Result<InterviewResponse>.Failure(Error.NotFound("Interview not found"));
+            if (ValidateInterview(request) is { } validation)
+                return Result<InterviewResponse>.Failure(validation);
+            var conflict = await _conflicts.CheckAsync(application!.UserId, request.ScheduledAt,
+                request.ScheduledAt.AddMinutes(request.DurationMinutes), $"interview:{interviewId}", request.AcknowledgedConflictIds, ct);
+            if (conflict is not null) return Result<InterviewResponse>.Failure(conflict);
+            interview.Reschedule(request.Type, request.ScheduledAt, TimeSpan.FromMinutes(request.DurationMinutes),
+                request.InterviewerName is null ? null : new ContactInfo { Name = request.InterviewerName, Role = request.InterviewerRole, Email = request.InterviewerEmail });
+            await _applicationRepository.UpdateAsync(application!, ct);
+            return Result<InterviewResponse>.Success(MapToInterviewResponse(interview));
+        }
+
+        public async Task<Result<InterviewResponse>> CancelInterviewAsync(Guid applicationId, Guid interviewId, string reason, CancellationToken ct = default)
+        {
+            var application = await OwnedApplicationAsync(applicationId, ct);
+            var interview = application?.Interviews.FirstOrDefault(item => item.Id.Value == interviewId);
+            if (interview is null) return Result<InterviewResponse>.Failure(Error.NotFound("Interview not found"));
+            interview.Cancel(reason);
+            await _applicationRepository.UpdateAsync(application!, ct);
+            return Result<InterviewResponse>.Success(MapToInterviewResponse(interview));
+        }
+
+        public async Task<Result> DeleteInterviewAsync(Guid applicationId, Guid interviewId, CancellationToken ct = default)
+        {
+            var application = await OwnedApplicationAsync(applicationId, ct);
+            var interview = application?.Interviews.FirstOrDefault(item => item.Id.Value == interviewId);
+            if (interview is null) return Result.Failure(Error.NotFound("Interview not found"));
+            application!.RemoveInterview(interview);
+            await _applicationRepository.UpdateAsync(application, ct);
+            return Result.Success();
         }
 
         public async Task<Result<ApplicationResponse>> UpdateAsync(Guid applicationId, UpdateJobApplicationRequest request, CancellationToken ct = default)
@@ -224,6 +274,9 @@ namespace JobHunting.Application.Services.Service
                 return Result<ApplicationResponse>.Failure(Error.Invalid("Salary must be non-negative and fit two decimal places"));
             if (request.AppliedDate == default(DateTime))
                 return Result<ApplicationResponse>.Failure(Error.Invalid("Applied date is invalid"));
+            if (request.AppliedDate is not null && application.Status == ApplicationStatus.Wishlist &&
+                !application.History.Any(change => change.ToStatus == ApplicationStatus.Applied))
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Mark the application as Applied before setting its application date"));
             if (request.Location is { } requestedLocation && string.IsNullOrWhiteSpace(requestedLocation.City))
                 return Result<ApplicationResponse>.Failure(Error.Invalid("Location city is required"));
 
@@ -296,12 +349,20 @@ namespace JobHunting.Application.Services.Service
                 return Result<ApplicationResponse>.Failure(Error.Invalid("A supported closure reason is required"));
             if (newStatus != ApplicationStatus.Closed && request.ClosureReason is not null)
                 return Result<ApplicationResponse>.Failure(Error.Invalid("Closure reason is only valid for Closed applications"));
+            if (request.AppliedDate is not null && newStatus != ApplicationStatus.Applied)
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Applied date is only valid when moving to Applied"));
+            if (request.AppliedDate == default(DateTime))
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Applied date is invalid"));
 
             if (application.Status == ApplicationStatus.Wishlist && newStatus == ApplicationStatus.Applied &&
                 !application.History.Any(change => change.ToStatus == ApplicationStatus.Applied))
-                application.Apply(DateTime.UtcNow);
+                application.Apply(request.AppliedDate ?? application.AppliedDate ?? DateTime.UtcNow);
             else
+            {
+                if (newStatus == ApplicationStatus.Applied && (application.AppliedDate is null || request.AppliedDate is not null))
+                    application.SetAppliedDate(request.AppliedDate ?? DateTime.UtcNow);
                 application.MoveToStatus(newStatus, request.Reason, request.ClosureReason);
+            }
 
             await _applicationRepository.UpdateWithStatusChangeAsync(application, application.History.Last(), ct);
             var company = await _companyRepository.GetByIdAsync(application.CompanyId, ct);
@@ -329,6 +390,19 @@ namespace JobHunting.Application.Services.Service
 
         private static bool ValidSalary(decimal? amount) => amount is null ||
             (amount >= 0 && amount <= 9999999999999999.99m && decimal.Round(amount.Value, 2) == amount);
+
+        private static Error? ValidateInterview(ScheduleInterviewRequest request)
+        {
+            if (!Enum.IsDefined(request.Type)) return Error.Invalid("Choose a supported interview type");
+            if (request.DurationMinutes is < 1 or >= 1440) return Error.Invalid("Interview duration must be between 1 and 1,439 minutes");
+            if (request.ScheduledAt.Kind != DateTimeKind.Utc || request.ScheduledAt <= DateTime.UtcNow)
+                return Error.Invalid("Choose a future interview date and time in UTC");
+            if ((request.InterviewerRole is not null || request.InterviewerEmail is not null) && string.IsNullOrWhiteSpace(request.InterviewerName))
+                return Error.Invalid("Interviewer name is required when adding contact details");
+            if (request.InterviewerEmail is { } email && (!System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email))
+                return Error.Invalid("Enter a valid interviewer email");
+            return null;
+        }
 
         private static string? EmptyToNull(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -370,7 +444,12 @@ namespace JobHunting.Application.Services.Service
                 Type: interview.Type,
                 ScheduledAt: interview.ScheduledAt,
                 Status: interview.Status,
-                InterviewerName: interview.Interviewer?.Name
+                InterviewerName: interview.Interviewer?.Name,
+                DurationMinutes: (int)interview.Duration.TotalMinutes,
+                Notes: interview.Notes,
+                Rating: interview.Rating,
+                InterviewerRole: interview.Interviewer?.Role,
+                InterviewerEmail: interview.Interviewer?.Email
             );
         }
     }

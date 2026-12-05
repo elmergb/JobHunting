@@ -22,6 +22,56 @@ namespace JobHunting.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("JobHunting.Domain.Entities.CalendarEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("EndAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAllDay")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("StartAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.HasIndex("UserId", "StartAt");
+
+                    b.ToTable("CalendarEvents");
+                });
+
             modelBuilder.Entity("JobHunting.Domain.Entities.Company", b =>
                 {
                     b.Property<Guid>("Id")
@@ -124,6 +174,9 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Property<TimeSpan>("Duration")
                         .HasColumnType("time");
 
+                    b.Property<DateTime>("EndAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
@@ -146,6 +199,8 @@ namespace JobHunting.Infrastructure.Migrations
 
                     b.HasIndex("ApplicationId");
 
+                    b.HasIndex("ScheduledAt", "EndAt");
+
                     b.ToTable("Interview");
                 });
 
@@ -154,7 +209,7 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("AppliedDate")
+                    b.Property<DateTime?>("AppliedDate")
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("ClosureReason")
@@ -175,6 +230,9 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Property<string>("JobTitle")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("LegacyAppliedDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<int?>("LegacyStatus")
                         .HasColumnType("int");
@@ -352,6 +410,14 @@ namespace JobHunting.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("tblProfile", (string)null);
+                });
+
+            modelBuilder.Entity("JobHunting.Domain.Entities.CalendarEvent", b =>
+                {
+                    b.HasOne("JobHunting.Domain.Entities.JobApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("JobHunting.Domain.Entities.Company", b =>

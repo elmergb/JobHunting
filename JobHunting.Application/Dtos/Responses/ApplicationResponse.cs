@@ -17,7 +17,7 @@ namespace JobHunting.Application.Dtos.Responses
         WorkType WorkType,
         ApplicationStatus Status,
         ApplicationClosureReason? ClosureReason,
-        DateTime AppliedDate,
+        DateTime? AppliedDate,
         DateTime CreatedAt,
         IReadOnlyList<InterviewResponse> Interviews,
         string? CompanyIndustry = null,
@@ -34,6 +34,11 @@ namespace JobHunting.Application.Dtos.Responses
         InterviewType Type,
         DateTime ScheduledAt,
         InterviewStatus Status,
-        string? InterviewerName
+        string? InterviewerName,
+        int DurationMinutes,
+        string? Notes,
+        int? Rating,
+        string? InterviewerRole,
+        string? InterviewerEmail
     );
 }

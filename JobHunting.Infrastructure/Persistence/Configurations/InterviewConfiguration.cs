@@ -15,6 +15,7 @@ namespace JobHunting.Infrastructure.Persistence.Configurations
         {
 
             builder.HasKey(x => x.Id);
+            builder.HasIndex(x => new { x.ScheduledAt, x.EndAt });
 
             builder.Property(x => x.Id)
                 .HasConversion(

@@ -19,7 +19,7 @@ namespace JobHunting.Domain.Entities
         public string? JobDescription { get; private set; }
         public Money? SalaryExpectation { get; private set; }
         public Money? PostedSalaryRange { get; private set; }
-        public DateTime AppliedDate { get; private set; }
+        public DateTime? AppliedDate { get; private set; }
         public ApplicationSource Source { get; private set; }
         public WorkType WorkType { get; private set; }
         public ApplicationStatus Status { get; private set; }
@@ -57,7 +57,7 @@ namespace JobHunting.Domain.Entities
                 SalaryExpectation = salaryExpectation,
                 WorkType = workType,
                 Status = ApplicationStatus.Wishlist, // Default before applied
-                AppliedDate = DateTime.UtcNow,
+                AppliedDate = null,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -128,6 +128,8 @@ namespace JobHunting.Domain.Entities
             AddDomainEvent(new InterviewScheduledEvent(Id, interview.Id, scheduledAt));
             return interview;
         }
+
+        public void RemoveInterview(Interview interview) => _interviews.Remove(interview);
 
         public void AddOffer(Offer offer)
         {

@@ -42,7 +42,6 @@ namespace JobHunting.Application.Services.Service
                 return Result<UserResponse>.Failure(Error.Invalid("Password must be at least 8 characters"));
 
             var existing = await _userRepository.GetByEmailAsync(request.Email, ct);
-            Console.WriteLine(existing.FirstName);
 
             if (existing is not null)
                 return Result<UserResponse>.Failure(Error.Conflict("Email is already in use"));

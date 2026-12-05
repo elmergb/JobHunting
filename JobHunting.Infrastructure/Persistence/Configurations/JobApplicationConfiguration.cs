@@ -15,6 +15,7 @@ namespace JobHunting.Infrastructure.Persistence.Configurations
         {
             builder.HasKey(x => x.Id);
             builder.Property<int?>("LegacyStatus");
+            builder.Property<DateTime?>("LegacyAppliedDate");
 
             // Ignore read-only properties that are just accessors
             builder.Ignore(x => x.Interviews);

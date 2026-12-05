@@ -13,6 +13,7 @@ namespace JobHunting.Infrastructure.Persistence
     {
 
         public DbSet<JobApplication> JobApplications { get; set; } = null!;
+        public DbSet<CalendarEvent> CalendarEvents { get; set; } = null!;
         public DbSet<Company> Companies { get; set; } = null!;
         public DbSet<Document> Documents { get; set; } = null!;
         public DbSet<User> Users { get; set; } = null!;

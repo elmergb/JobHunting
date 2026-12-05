@@ -8,6 +8,7 @@ namespace JobHunting.Application.Dtos.Request
     public record MoveStatusRequest(
         ApplicationStatus? NewStatus,
         string? Reason,
-        ApplicationClosureReason? ClosureReason = null
+        ApplicationClosureReason? ClosureReason = null,
+        DateTime? AppliedDate = null
     );
 }

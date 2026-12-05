@@ -21,12 +21,14 @@ namespace JobHunting.Application.Common
         public ErrorType Type { get; }
         public string Message { get; }
         public string? Code { get; }
+        public object? Details { get; }
 
-        private Error(ErrorType type, string message, string? code = null)
+        private Error(ErrorType type, string message, string? code = null, object? details = null)
         {
             Type = type;
             Message = message;
             Code = code;
+            Details = details;
         }
         public static Error Invalid(string message, string? code = null)
             => new(ErrorType.Invalid, message, code);
@@ -34,8 +36,8 @@ namespace JobHunting.Application.Common
         public static Error NotFound(string message, string? code = null)
             => new(ErrorType.NotFound, message, code);
 
-        public static Error Conflict(string message, string? code = null)
-            => new(ErrorType.Conflict, message, code);
+        public static Error Conflict(string message, string? code = null, object? details = null)
+            => new(ErrorType.Conflict, message, code, details);
 
         public static Error Unauthorized(string message, string? code = null)
             => new(ErrorType.Unauthorized, message, code);

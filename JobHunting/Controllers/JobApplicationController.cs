@@ -43,6 +43,26 @@ namespace JobHunting.Controllers
             return result.ToActionResult(this);
         }
 
+        [HttpPost("{id:guid}/interviews")]
+        public async Task<IActionResult> ScheduleInterview(Guid id, [FromBody] ScheduleInterviewRequest request, CancellationToken ct) =>
+            (await _service.ScheduleInterviewAsync(id, request, ct)).ToActionResult(this);
+
+        [HttpGet("{id:guid}/interviews/{interviewId:guid}")]
+        public async Task<IActionResult> GetInterview(Guid id, Guid interviewId, CancellationToken ct) =>
+            (await _service.GetInterviewAsync(id, interviewId, ct)).ToActionResult(this);
+
+        [HttpPut("{id:guid}/interviews/{interviewId:guid}")]
+        public async Task<IActionResult> RescheduleInterview(Guid id, Guid interviewId, [FromBody] ScheduleInterviewRequest request, CancellationToken ct) =>
+            (await _service.RescheduleInterviewAsync(id, interviewId, request, ct)).ToActionResult(this);
+
+        [HttpPost("{id:guid}/interviews/{interviewId:guid}/cancel")]
+        public async Task<IActionResult> CancelInterview(Guid id, Guid interviewId, [FromBody] CancelInterviewRequest request, CancellationToken ct) =>
+            (await _service.CancelInterviewAsync(id, interviewId, request.Reason, ct)).ToActionResult(this);
+
+        [HttpDelete("{id:guid}/interviews/{interviewId:guid}")]
+        public async Task<IActionResult> DeleteInterview(Guid id, Guid interviewId, CancellationToken ct) =>
+            (await _service.DeleteInterviewAsync(id, interviewId, ct)).ToActionResult(this);
+
         /// <summary>Partially updates the authenticated user's application details without changing its company or status.</summary>
         [HttpPatch("{id:guid}")]
         [ProducesResponseType(typeof(JobHunting.Application.Dtos.Responses.ApplicationResponse), StatusCodes.Status200OK)]

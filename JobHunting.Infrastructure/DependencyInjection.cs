@@ -27,6 +27,7 @@ namespace JobHunting.Infrastructure
             });
 
             services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
+            services.AddScoped<ICalendarRepository, CalendarRepository>();
             services.AddScoped<ICompanyRepository, CompanyRepository>();
             services.AddScoped<IUnitOfWork, EfUnitOfWork>();
             services.AddScoped<IUserRepository, UserRepository>();

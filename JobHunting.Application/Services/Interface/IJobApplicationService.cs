@@ -14,6 +14,10 @@ namespace JobHunting.Application.Services.Interface
         Task<Result<ApplicationResponse>> MoveStatusAsync(Guid applicationId, MoveStatusRequest request, CancellationToken ct = default);
         Task<Result> DeleteAsync(Guid applicationId, CancellationToken ct = default);
         Task<Result<InterviewResponse>> ScheduleInterviewAsync(Guid applicationId, ScheduleInterviewRequest request, CancellationToken ct = default);
+        Task<Result<InterviewResponse>> GetInterviewAsync(Guid applicationId, Guid interviewId, CancellationToken ct = default);
+        Task<Result<InterviewResponse>> RescheduleInterviewAsync(Guid applicationId, Guid interviewId, ScheduleInterviewRequest request, CancellationToken ct = default);
+        Task<Result<InterviewResponse>> CancelInterviewAsync(Guid applicationId, Guid interviewId, string reason, CancellationToken ct = default);
+        Task<Result> DeleteInterviewAsync(Guid applicationId, Guid interviewId, CancellationToken ct = default);
         Task<Result<ApplicationResponse>> GetByIdAsync(Guid applicationId, CancellationToken ct = default);
         Task<Result<IReadOnlyList<ApplicationResponse>>> GetUserPipelineAsync(CancellationToken ct = default);
     }

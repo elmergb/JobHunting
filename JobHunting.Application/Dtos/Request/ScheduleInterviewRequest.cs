@@ -11,6 +11,7 @@ namespace JobHunting.Application.Dtos.Request
         int DurationMinutes,
         string? InterviewerName,
         string? InterviewerRole,
-        string? InterviewerEmail
+        string? InterviewerEmail,
+        IReadOnlyList<string>? AcknowledgedConflictIds = null
     );
 }

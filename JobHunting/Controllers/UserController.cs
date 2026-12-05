@@ -17,7 +17,7 @@ namespace JobHunting.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(CreateUserRequest request, CancellationToken ct = default)
+        public async Task<IActionResult> Create([FromBody]CreateUserRequest request, CancellationToken ct = default)
         {
             var result = await _service.CreateAsync(request, ct);
             return result.ToActionResult(this);
