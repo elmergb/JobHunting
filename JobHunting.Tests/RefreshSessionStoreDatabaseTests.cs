@@ -25,18 +25,41 @@ public class RefreshSessionStoreDatabaseTests
             await db.SaveChangesAsync();
             var now = DateTime.UtcNow;
             var store = new RefreshSessionStore(db);
-            var session = await store.CreateAsync(user.Id.Value, "old-hash", now, now.AddDays(30), now.AddDays(7), default);
+            var session = await store.CreateAsync(user.Id.Value, "old-hash", now, now.AddDays(30), now.AddDays(7), default, "Test browser");
             var otherSession = await store.CreateAsync(user.Id.Value, "other-hash", now, now.AddDays(30), now.AddDays(7), default);
+            var thirdSession = await store.CreateAsync(user.Id.Value, "third-hash", now, now.AddDays(30), now.AddDays(7), default);
+            var stranger = User.Create("Other", null, "User", $"{Guid.NewGuid():N}@example.test", "test-hash");
+            db.Users.Add(stranger);
+            await db.SaveChangesAsync();
+            var active = await store.GetActiveAsync(user.Id.Value, now, default);
+            Assert.Equal(3, active.Count);
+            Assert.Contains(active, x => x.Id == session && x.UserAgent == "Test browser");
+            Assert.Empty(await store.GetActiveAsync(stranger.Id.Value, now, default));
+            Assert.False(await store.RevokeOwnedAsync(stranger.Id.Value, otherSession, now, default));
+            Assert.True(await store.IsActiveAsync(otherSession, now.AddMinutes(1), default));
+            Assert.Equal(now, (await db.AuthSessions.AsNoTracking().SingleAsync(x => x.Id == otherSession)).LastActiveAt);
+            Assert.True(await store.IsActiveAsync(otherSession, now.AddMinutes(6), default));
+            Assert.Equal(now.AddMinutes(6), (await db.AuthSessions.AsNoTracking().SingleAsync(x => x.Id == otherSession)).LastActiveAt);
 
-            var rotated = await store.RotateAsync("old-hash", "new-hash", now.AddMinutes(1), TimeSpan.FromDays(7), default);
+            var rotated = await store.RotateAsync("old-hash", "new-hash", now.AddMinutes(7), TimeSpan.FromDays(7), default);
             Assert.Equal(session, rotated?.SessionId);
-            Assert.True(await store.IsActiveAsync(session, now.AddMinutes(1), default));
-            Assert.Null(await store.RotateAsync("old-hash", "another-hash", now.AddMinutes(2), TimeSpan.FromDays(7), default));
-            Assert.False(await store.IsActiveAsync(session, now.AddMinutes(2), default));
-            Assert.True(await store.IsActiveAsync(otherSession, now.AddMinutes(2), default));
+            Assert.True(await store.IsActiveAsync(session, now.AddMinutes(7), default));
+            Assert.Null(await store.RotateAsync("old-hash", "another-hash", now.AddMinutes(8), TimeSpan.FromDays(7), default));
+            Assert.False(await store.IsActiveAsync(session, now.AddMinutes(8), default));
+            Assert.True(await store.IsActiveAsync(otherSession, now.AddMinutes(8), default));
 
-            await store.RevokeAllAsync(user.Id.Value, now.AddMinutes(3), default);
-            Assert.False(await store.IsActiveAsync(otherSession, now.AddMinutes(3), default));
+            Assert.True(await store.RevokeOwnedAsync(user.Id.Value, thirdSession, now.AddMinutes(8), default));
+            Assert.False(await store.IsActiveAsync(thirdSession, now.AddMinutes(8), default));
+            Assert.Null(await store.RotateAsync("third-hash", "third-next", now.AddMinutes(8), TimeSpan.FromDays(7), default));
+            var extraSession = await store.CreateAsync(user.Id.Value, "extra-hash", now, now.AddDays(30), now.AddDays(7), default);
+            Assert.True(await store.RevokeOthersAsync(user.Id.Value, otherSession, now.AddMinutes(9), default));
+            Assert.True(await store.IsActiveAsync(otherSession, now.AddMinutes(9), default));
+            Assert.False(await store.IsActiveAsync(extraSession, now.AddMinutes(9), default));
+            Assert.Single(await store.GetActiveAsync(user.Id.Value, now.AddMinutes(9), default));
+            Assert.Empty(await store.GetActiveAsync(user.Id.Value, now.AddDays(31), default));
+
+            await store.RevokeAllAsync(user.Id.Value, now.AddMinutes(10), default);
+            Assert.False(await store.IsActiveAsync(otherSession, now.AddMinutes(10), default));
         }
         finally
         {

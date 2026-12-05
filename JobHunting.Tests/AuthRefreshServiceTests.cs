@@ -87,7 +87,7 @@ public class AuthRefreshServiceTests
         private string? _activeHash;
         private DateTime _expiry;
 
-        public Task<Guid> CreateAsync(Guid userId, string tokenHash, DateTime now, DateTime absoluteExpiry, DateTime tokenExpiry, CancellationToken ct)
+        public Task<Guid> CreateAsync(Guid userId, string tokenHash, DateTime now, DateTime absoluteExpiry, DateTime tokenExpiry, CancellationToken ct, string? userAgent = null)
         {
             CreatedHash = _activeHash = tokenHash;
             _expiry = tokenExpiry;
@@ -114,6 +114,9 @@ public class AuthRefreshServiceTests
             return Task.CompletedTask;
         }
         public Task RevokeAllAsync(Guid userId, DateTime now, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<AuthSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> RevokeOwnedAsync(Guid userId, Guid sessionId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> RevokeOthersAsync(Guid userId, Guid currentSessionId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
     }
 
     public class UserRepositoryProxy : DispatchProxy

@@ -19,6 +19,8 @@ namespace JobHunting.Application.Services.Service
         public string? UserId =>
             _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+        public Guid? SessionId => Guid.TryParse(_httpContextAccessor.HttpContext?.User.FindFirstValue("sid"), out var id) ? id : null;
+
         public bool IsAuthenticated =>
             _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated ?? false;
     }

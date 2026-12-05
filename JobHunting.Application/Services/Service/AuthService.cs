@@ -41,7 +41,7 @@ namespace JobHunting.Application.Services.Service
             _sessions = sessions;
         }
 
-        public async Task<Result<AuthTokens>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+        public async Task<Result<AuthTokens>> LoginAsync(LoginRequest request, string? userAgent = null, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(request.Email))
                 return Result<AuthTokens>.Failure(Error.Invalid("Email is required"));
@@ -64,7 +64,7 @@ namespace JobHunting.Application.Services.Service
             var absoluteExpiry = now.AddDays(_jwtSettings.SessionLifetimeDays);
             var refreshTokenExpiry = Min(now.AddDays(_jwtSettings.RefreshTokenExpiryDays), absoluteExpiry);
 
-            var sessionId = await _sessions.CreateAsync(user.Id.Value, Hash(refreshToken), now, absoluteExpiry, refreshTokenExpiry, ct);
+            var sessionId = await _sessions.CreateAsync(user.Id.Value, Hash(refreshToken), now, absoluteExpiry, refreshTokenExpiry, ct, userAgent);
             var accessToken = GenerateAccessToken(user, sessionId);
             var accessTokenExpiry = now.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes);
 
@@ -106,6 +106,35 @@ namespace JobHunting.Application.Services.Service
 
         public Task LogoutAsync(string? refreshToken, CancellationToken ct = default) =>
             string.IsNullOrWhiteSpace(refreshToken) ? Task.CompletedTask : _sessions.RevokeAsync(Hash(refreshToken), DateTime.UtcNow, ct);
+
+        public async Task<Result<IReadOnlyList<AuthSessionResponse>>> GetSessionsAsync(CancellationToken ct = default)
+        {
+            if (!TryCurrentSession(out var userId, out var sessionId))
+                return Result<IReadOnlyList<AuthSessionResponse>>.Failure(Error.Unauthorized("Not authenticated"));
+            var sessions = await _sessions.GetActiveAsync(userId, DateTime.UtcNow, ct);
+            return Result<IReadOnlyList<AuthSessionResponse>>.Success(sessions.Select(x =>
+                new AuthSessionResponse(x.Id, x.CreatedAt, x.ExpiresAt, x.LastActiveAt, x.UserAgent, x.Id == sessionId)).ToList());
+        }
+
+        public async Task<Result> RevokeSessionAsync(Guid sessionId, CancellationToken ct = default)
+        {
+            if (!TryCurrentSession(out var userId, out _)) return Result.Failure(Error.Unauthorized("Not authenticated"));
+            return await _sessions.RevokeOwnedAsync(userId, sessionId, DateTime.UtcNow, ct)
+                ? Result.Success() : Result.Failure(Error.NotFound("Session not found"));
+        }
+
+        public async Task<Result> RevokeOtherSessionsAsync(CancellationToken ct = default)
+        {
+            if (!TryCurrentSession(out var userId, out var sessionId)) return Result.Failure(Error.Unauthorized("Not authenticated"));
+            return await _sessions.RevokeOthersAsync(userId, sessionId, DateTime.UtcNow, ct)
+                ? Result.Success() : Result.Failure(Error.Unauthorized("Session is no longer active"));
+        }
+
+        private bool TryCurrentSession(out Guid userId, out Guid sessionId)
+        {
+            sessionId = _currentUser.SessionId ?? Guid.Empty;
+            return Guid.TryParse(_currentUser.UserId, out userId) && sessionId != Guid.Empty;
+        }
 
         private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
         private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

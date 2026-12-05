@@ -28,7 +28,7 @@ namespace JobHunting.Controllers
         [EnableRateLimiting("auth-login")]
         public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct = default)
         {
-            var result = await _service.LoginAsync(request, ct);
+            var result = await _service.LoginAsync(request, Request.Headers.UserAgent.ToString(), ct);
             if (result.IsFailure) return result.ToActionResult(this);
             SetRefreshCookie(result.Value!);
             return Ok(result.Value!.Access);
@@ -98,6 +98,25 @@ namespace JobHunting.Controllers
             var result = await _service.GetCurrentUser(ct);
             return result.ToActionResult(this);
         }
+
+        [HttpGet("sessions")]
+        [Authorize]
+        public async Task<IActionResult> GetSessions(CancellationToken ct = default) =>
+            (await _service.GetSessionsAsync(ct)).ToActionResult(this);
+
+        [HttpDelete("sessions/{id:guid}")]
+        [Authorize]
+        public async Task<IActionResult> RevokeSession(Guid id, CancellationToken ct = default)
+        {
+            var result = await _service.RevokeSessionAsync(id, ct);
+            if (result.IsSuccess && User.FindFirst("sid")?.Value == id.ToString()) ClearRefreshCookie();
+            return result.ToActionResult(this);
+        }
+
+        [HttpPost("sessions/revoke-others")]
+        [Authorize]
+        public async Task<IActionResult> RevokeOtherSessions(CancellationToken ct = default) =>
+            (await _service.RevokeOtherSessionsAsync(ct)).ToActionResult(this);
 
     }
 }

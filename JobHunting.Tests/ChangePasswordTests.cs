@@ -117,7 +117,10 @@ public class ChangePasswordTests
             Cancellation = ct;
             return Task.CompletedTask;
         }
-        public Task<Guid> CreateAsync(Guid userId, string tokenHash, DateTime now, DateTime absoluteExpiry, DateTime tokenExpiry, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Guid> CreateAsync(Guid userId, string tokenHash, DateTime now, DateTime absoluteExpiry, DateTime tokenExpiry, CancellationToken ct, string? userAgent = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<AuthSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> RevokeOwnedAsync(Guid userId, Guid sessionId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> RevokeOthersAsync(Guid userId, Guid currentSessionId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
         public Task<(Guid UserId, Guid SessionId)?> RotateAsync(string oldHash, string newHash, DateTime now, TimeSpan tokenLifetime, CancellationToken ct) => throw new NotSupportedException();
         public Task<DateTime> GetSessionExpiryAsync(string tokenHash, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> IsActiveAsync(Guid sessionId, DateTime now, CancellationToken ct) => throw new NotSupportedException();
