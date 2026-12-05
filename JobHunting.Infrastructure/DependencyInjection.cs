@@ -31,6 +31,7 @@ namespace JobHunting.Infrastructure
             services.AddScoped<ICompanyRepository, CompanyRepository>();
             services.AddScoped<IUnitOfWork, EfUnitOfWork>();
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IRefreshSessionStore, RefreshSessionStore>();
             services.AddScoped<IDocumentRepository, DocumentRepository>();
             services.AddSingleton<IResumeFileStore>(_ => new LocalResumeFileStore(
                 configuration["ResumeStorage:RootPath"] ?? Path.Combine(AppContext.BaseDirectory, "App_Data", "resumes")));

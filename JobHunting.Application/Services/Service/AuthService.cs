@@ -25,58 +25,91 @@ namespace JobHunting.Application.Services.Service
         private readonly IPasswordHasher<User> _passwordHasher;
         private readonly JwtSettings _jwtSettings;
         private readonly ICurrentUserService _currentUser;
+        private readonly IRefreshSessionStore _sessions;
 
         public AuthService(
             IUserRepository userRepository,
             IPasswordHasher<User> passwordHasher,
             IOptions<JwtSettings> jwtSettings,
-            ICurrentUserService currentUser)
+            ICurrentUserService currentUser,
+            IRefreshSessionStore sessions)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _jwtSettings = jwtSettings.Value;
             _currentUser = currentUser;
+            _sessions = sessions;
         }
 
-        public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+        public async Task<Result<AuthTokens>> LoginAsync(LoginRequest request, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(request.Email))
-                return Result<LoginResponse>.Failure(Error.Invalid("Email is required"));
+                return Result<AuthTokens>.Failure(Error.Invalid("Email is required"));
 
             if (string.IsNullOrWhiteSpace(request.Password))
-                return Result<LoginResponse>.Failure(Error.Invalid("Password is required"));
+                return Result<AuthTokens>.Failure(Error.Invalid("Password is required"));
 
             var user = await _userRepository.GetByEmailAsync(request.Email, ct);
 
             if (user is null)
-                return Result<LoginResponse>.Failure(Error.Unauthorized("Invalid email or password"));
+                return Result<AuthTokens>.Failure(Error.Unauthorized("Invalid email or password"));
 
             if (!user.IsActive)
-                return Result<LoginResponse>.Failure(Error.Forbidden("Account is deactivated"));
+                return Result<AuthTokens>.Failure(Error.Forbidden("Account is deactivated"));
 
             var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
             if (verificationResult == PasswordVerificationResult.Failed)
-                return Result<LoginResponse>.Failure(Error.Invalid("Invalid email or password"));
+                return Result<AuthTokens>.Failure(Error.Invalid("Invalid email or password"));
 
             var accessToken = GenerateAccessToken(user);
             var accessTokenExpiry = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes);
 
+            var now = DateTime.UtcNow;
             var refreshToken = GenerateRefreshToken();
-            var refreshTokenExpiry = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpiryDays);
+            var absoluteExpiry = now.AddDays(_jwtSettings.SessionLifetimeDays);
+            var refreshTokenExpiry = Min(now.AddDays(_jwtSettings.RefreshTokenExpiryDays), absoluteExpiry);
+            await _sessions.CreateAsync(user.Id.Value, Hash(refreshToken), now, absoluteExpiry, refreshTokenExpiry, ct);
 
-            user.SetRefreshToken(refreshToken, refreshTokenExpiry);
-            await _userRepository.UpdateAsync(user, ct);
-
-            return Result<LoginResponse>.Success(new LoginResponse(
+            return Result<AuthTokens>.Success(new AuthTokens(new LoginResponse(
                 UserId: user.Id.Value,
                 Email: user.Email,
                 FirstName: user.FirstName,
                 LastName: user.LastName,
                 AccessToken: accessToken,
                 AccessTokenExpiry: accessTokenExpiry
-            ));
+            ), refreshToken, refreshTokenExpiry));
         }
+
+        public async Task<Result<AuthTokens>> RefreshAsync(string? refreshToken, CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(refreshToken))
+                return Result<AuthTokens>.Failure(Error.Unauthorized("Refresh session is unavailable"));
+            var nextToken = GenerateRefreshToken();
+            var now = DateTime.UtcNow;
+            var userId = await _sessions.RotateAsync(Hash(refreshToken), Hash(nextToken), now,
+                TimeSpan.FromDays(_jwtSettings.RefreshTokenExpiryDays), ct);
+            if (userId is null)
+                return Result<AuthTokens>.Failure(Error.Unauthorized("Refresh session is unavailable"));
+            var user = await _userRepository.GetByIdAsync(new UserId(userId.Value), ct);
+            if (user is null || !user.IsActive)
+            {
+                await _sessions.RevokeAsync(Hash(nextToken), now, ct);
+                return Result<AuthTokens>.Failure(Error.Unauthorized("Refresh session is unavailable"));
+            }
+            var access = new LoginResponse(user.Id.Value, user.Email, user.FirstName, user.LastName,
+                GenerateAccessToken(user), now.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes));
+            // The store bounds each rotation by the absolute session expiry.
+            var expiry = Min(now.AddDays(_jwtSettings.RefreshTokenExpiryDays),
+                await _sessions.GetSessionExpiryAsync(Hash(nextToken), ct));
+            return Result<AuthTokens>.Success(new AuthTokens(access, nextToken, expiry));
+        }
+
+        public Task LogoutAsync(string? refreshToken, CancellationToken ct = default) =>
+            string.IsNullOrWhiteSpace(refreshToken) ? Task.CompletedTask : _sessions.RevokeAsync(Hash(refreshToken), DateTime.UtcNow, ct);
+
+        private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+        private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
 
         public async Task<Result<UserResponse>> GetCurrentUser(CancellationToken ct = default)

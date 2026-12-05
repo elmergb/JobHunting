@@ -1,5 +1,6 @@
 using JobHunting.Application.Dtos.Request;
 using JobHunting.Application.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JobHunting.Controllers
@@ -10,10 +11,12 @@ namespace JobHunting.Controllers
     public class UserController : ControllerBase
     {
         private readonly IUserService _service;
+        private readonly ICurrentUserService _currentUser;
 
-        public UserController(IUserService service)
+        public UserController(IUserService service, ICurrentUserService currentUser)
         {
             _service = service;
+            _currentUser = currentUser;
         }
 
         [HttpPost]
@@ -24,8 +27,11 @@ namespace JobHunting.Controllers
         }
 
         [HttpGet("{id:guid}")]
+        [Authorize]
         public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken ct = default)
         {
+            if (!Guid.TryParse(_currentUser.UserId, out var currentUserId) || currentUserId != id)
+                return Forbid();
             var result = await _service.GetByIdAsync(id, ct);
             return result.ToActionResult(this);
         }

@@ -22,6 +22,31 @@ namespace JobHunting.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("JobHunting.Domain.Entities.AuthSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("tblAuthSession", (string)null);
+                });
+
             modelBuilder.Entity("JobHunting.Domain.Entities.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -289,6 +314,45 @@ namespace JobHunting.Infrastructure.Migrations
                     b.ToTable("Offer");
                 });
 
+            modelBuilder.Entity("JobHunting.Domain.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReplacedByTokenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("tblRefreshToken", (string)null);
+                });
+
             modelBuilder.Entity("JobHunting.Domain.Entities.StatusChange", b =>
                 {
                     b.Property<Guid>("Id")
@@ -366,13 +430,6 @@ namespace JobHunting.Infrastructure.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
-                    b.Property<string>("RefreshToken")
-                        .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
-
-                    b.Property<DateTime?>("RefreshTokenExpiry")
-                        .HasColumnType("datetime2");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -410,6 +467,17 @@ namespace JobHunting.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("tblProfile", (string)null);
+                });
+
+            modelBuilder.Entity("JobHunting.Domain.Entities.AuthSession", b =>
+                {
+                    b.HasOne("JobHunting.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("JobHunting.Domain.Entities.CalendarEvent", b =>
@@ -717,6 +785,17 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Navigation("Equity");
 
                     b.Navigation("SigningBonus");
+                });
+
+            modelBuilder.Entity("JobHunting.Domain.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("JobHunting.Domain.Entities.AuthSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("JobHunting.Domain.Entities.StatusChange", b =>

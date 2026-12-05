@@ -68,10 +68,10 @@ builder.Services.AddCors(options =>
     options.AddPolicy(name: MyAllowSpecificOrigins,
                       policy =>
                       {
-                          policy.WithOrigins("http://localhost:5173/",
-                                              "http://localhost:5173")
+                          policy.WithOrigins(builder.Configuration.GetSection("Auth:AllowedOrigins").Get<string[]>() ?? [])
                           .AllowAnyHeader()
-                          .AllowAnyMethod();
+                          .AllowAnyMethod()
+                          .AllowCredentials();
                       });
 });
 

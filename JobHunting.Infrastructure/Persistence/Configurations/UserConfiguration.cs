@@ -42,13 +42,6 @@ namespace JobHunting.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(512);
 
-            builder.Property(x => x.RefreshToken)
-                .IsRequired(false)
-                .HasMaxLength(512);
-
-            builder.Property(x => x.RefreshTokenExpiry)
-                .IsRequired(false);
-
             builder.Property(x => x.IsActive)
                 .IsRequired()
                 .HasDefaultValue(true);

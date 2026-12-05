@@ -9,7 +9,9 @@ namespace JobHunting.Application.Services.Interface
 {
     public interface IAuthService
     {
-        Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default);
+        Task<Result<AuthTokens>> LoginAsync(LoginRequest request, CancellationToken ct = default);
+        Task<Result<AuthTokens>> RefreshAsync(string? refreshToken, CancellationToken ct = default);
+        Task LogoutAsync(string? refreshToken, CancellationToken ct = default);
         Task<Result<UserResponse>> GetCurrentUser(CancellationToken ct = default);
     }
 }

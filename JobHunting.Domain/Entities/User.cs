@@ -13,8 +13,6 @@ namespace JobHunting.Domain.Entities
         public string Email { get; private set; }
 
         public string PasswordHash { get; private set; }
-        public string? RefreshToken { get; private set; }
-        public DateTime? RefreshTokenExpiry { get; private set; }
         public bool IsActive { get; private set; }
 
         public DateTime CreatedAt { get; private set; }
@@ -46,18 +44,6 @@ namespace JobHunting.Domain.Entities
         public void SetPassword(string passwordHash)
         {
             PasswordHash = passwordHash;
-        }
-
-        public void SetRefreshToken(string token, DateTime expiry)
-        {
-            RefreshToken = token;
-            RefreshTokenExpiry = expiry;
-        }
-
-        public void RevokeRefreshToken()
-        {
-            RefreshToken = null;
-            RefreshTokenExpiry = null;
         }
 
         public void Deactivate() => IsActive = false;
