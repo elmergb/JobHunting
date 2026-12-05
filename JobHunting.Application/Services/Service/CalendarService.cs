@@ -2,6 +2,7 @@ using JobHunting.Application.Common;
 using JobHunting.Application.Dtos.Request;
 using JobHunting.Application.Dtos.Responses;
 using JobHunting.Application.Services.Interface;
+using JobHunting.Domain;
 using JobHunting.Domain.Entities;
 using CompanyId = JobHunting.Domain.Primatives.CompanyId;
 using ApplicationId = JobHunting.Domain.Primatives.ApplicationId;
@@ -39,7 +40,7 @@ public sealed class CalendarService(ICalendarRepository calendar, IJobApplicatio
             if (app.AppliedDate is { } applied && applied >= fromDate && applied < toDate)
                 items.Add(new($"application:{app.Id.Value}", app.Id.Value, "Application", "ApplicationSubmitted",
                     app.JobTitle, applied.Date, null, true, app.Id.Value, app.JobTitle, company, null, true, false));
-            foreach (var interview in app.Interviews.Where(x => x.ScheduledAt < end && x.ScheduledAt + x.Duration > start))
+            foreach (var interview in app.Interviews.Where(x => x.Status != InterviewStatus.Cancelled && x.ScheduledAt < end && x.EndAt > start))
                 items.Add(new($"interview:{interview.Id.Value}", interview.Id.Value, "Interview", interview.Type.ToString(),
                     app.JobTitle + " interview", AsUtc(interview.ScheduledAt), AsUtc(interview.EndAt), false,
                     app.Id.Value, app.JobTitle, company, interview.Status.ToString(), true, true));

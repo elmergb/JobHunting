@@ -71,7 +71,6 @@ namespace JobHunting.Application.Services.Service
         {
             var id = new UserId(userId);
             var user = await _userRepository.GetByIdAsync(id, ct);
-            Console.WriteLine(user?.FirstName);
             if (user is null)
                 return Result<UserResponse>.Failure(Error.NotFound("User not found"));
 

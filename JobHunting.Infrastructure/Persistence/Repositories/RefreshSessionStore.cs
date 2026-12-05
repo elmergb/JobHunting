@@ -55,9 +55,11 @@ public sealed class RefreshSessionStore : IRefreshSessionStore
 
     public async Task RevokeAsync(string tokenHash, DateTime now, CancellationToken ct)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
         var sessionId = await _db.RefreshTokens.Where(x => x.TokenHash == tokenHash)
             .Select(x => (Guid?)x.SessionId).SingleOrDefaultAsync(ct);
         if (sessionId is not null) await RevokeSessionAsync(sessionId.Value, now, ct);
+        await transaction.CommitAsync(ct);
     }
 
     // Participates in the caller's DbContext transaction; does not commit independently.

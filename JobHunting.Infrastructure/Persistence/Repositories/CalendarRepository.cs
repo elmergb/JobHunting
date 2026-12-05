@@ -1,4 +1,5 @@
 using JobHunting.Application.Services.Interface;
+using JobHunting.Domain;
 using JobHunting.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ public sealed class CalendarRepository(AppDbContext db) : ICalendarRepository
         await db.JobApplications.AsNoTracking().Include("_interviews").Include(x => x.Offer)
             .Where(x => x.UserId == userId &&
                 (x.AppliedDate >= startDate && x.AppliedDate < endDate ||
-                 db.Set<Interview>().Any(i => i.ApplicationId == x.Id && i.ScheduledAt < end && i.EndAt > start) ||
+                 db.Set<Interview>().Any(i => i.ApplicationId == x.Id && i.Status != InterviewStatus.Cancelled && i.ScheduledAt < end && i.EndAt > start) ||
                  x.Offer != null && x.Offer.Deadline >= start && x.Offer.Deadline < end))
             .ToListAsync(ct);
 

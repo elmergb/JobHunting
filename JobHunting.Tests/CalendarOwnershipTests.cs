@@ -2,6 +2,7 @@ using System.Reflection;
 using JobHunting.Application.Dtos.Request;
 using JobHunting.Application.Services.Interface;
 using JobHunting.Application.Services.Service;
+using JobHunting.Domain;
 using JobHunting.Domain.Entities;
 using JobHunting.Domain.Primatives;
 using JobHunting.Domain.Repositories;
@@ -11,6 +12,27 @@ namespace JobHunting.Tests;
 
 public class CalendarOwnershipTests
 {
+    [Fact]
+    public async Task CancelledInterviewIsAbsentFromCalendarButRemainsOnApplication()
+    {
+        var application = JobApplication.Create("owner", CompanyId.New(), "Engineer", null, ApplicationSource.LinkedIn(""));
+        var scheduled = application.ScheduleInterview(InterviewType.PhoneScreen, DateTime.UtcNow.AddDays(1), TimeSpan.FromMinutes(30));
+        var cancelled = application.ScheduleInterview(InterviewType.Onsite, DateTime.UtcNow.AddDays(2), TimeSpan.FromMinutes(45));
+        cancelled.Cancel("Cancelled from calendar");
+        var calendar = DispatchProxy.Create<ICalendarRepository, CalendarProxy>();
+        ((CalendarProxy)calendar).Applications = [application];
+        var companies = DispatchProxy.Create<ICompanyRepository, CompanyProxy>();
+        var service = new CalendarService(calendar, null!, companies, new CurrentUser("owner"), null!);
+
+        var result = await service.ListAsync(DateTime.UtcNow, DateTime.UtcNow.AddDays(4), null, null, null, default);
+
+        Assert.True(result.IsSuccess);
+        var interviews = result.Value!.Where(x => x.SourceType == "Interview").ToList();
+        Assert.Single(interviews);
+        Assert.Equal(scheduled.Id.Value, interviews[0].SourceId);
+        Assert.Contains(cancelled, application.Interviews);
+    }
+
     [Fact]
     public async Task ManualEventCannotLinkAnotherUsersApplication()
     {
@@ -70,12 +92,20 @@ public class CalendarOwnershipTests
     {
         public int Added { get; private set; }
         public IReadOnlyList<CalendarEvent> Events { get; set; } = [];
+        public IReadOnlyList<JobApplication> Applications { get; set; } = [];
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             if (method?.Name == nameof(ICalendarRepository.AddAsync)) { Added++; return Task.CompletedTask; }
             if (method?.Name == nameof(ICalendarRepository.GetEventsAsync)) return Task.FromResult(Events);
-            if (method?.Name == nameof(ICalendarRepository.GetApplicationsAsync)) return Task.FromResult<IReadOnlyList<JobApplication>>([]);
+            if (method?.Name == nameof(ICalendarRepository.GetApplicationsAsync)) return Task.FromResult(Applications);
             throw new NotSupportedException(method?.Name);
         }
+    }
+
+    public class CompanyProxy : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? method, object?[]? args) =>
+            method?.Name == nameof(ICompanyRepository.GetByIdAsync)
+                ? Task.FromResult<Company?>(null) : throw new NotSupportedException(method?.Name);
     }
 }

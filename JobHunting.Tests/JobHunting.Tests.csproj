@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\JobHunting.Application\JobHunting.Application.csproj" />
     <ProjectReference Include="..\JobHunting.Domain\JobHunting.Domain.csproj" />
+    <ProjectReference Include="..\JobHunting.Infrastructure\JobHunting.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

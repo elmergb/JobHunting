@@ -54,13 +54,10 @@ namespace JobHunting.Application.Services.Service
             if (user is null)
                 return Result<AuthTokens>.Failure(Error.Unauthorized("Invalid email or password"));
 
-            if (!user.IsActive)
-                return Result<AuthTokens>.Failure(Error.Forbidden("Account is deactivated"));
-
             var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
-            if (verificationResult == PasswordVerificationResult.Failed)
-                return Result<AuthTokens>.Failure(Error.Invalid("Invalid email or password"));
+            if (verificationResult == PasswordVerificationResult.Failed || !user.IsActive)
+                return Result<AuthTokens>.Failure(Error.Unauthorized("Invalid email or password"));
 
             var now = DateTime.UtcNow;
             var refreshToken = GenerateRefreshToken();

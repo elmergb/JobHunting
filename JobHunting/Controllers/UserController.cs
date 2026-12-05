@@ -2,6 +2,7 @@ using JobHunting.Application.Dtos.Request;
 using JobHunting.Application.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace JobHunting.Controllers
 {
@@ -20,6 +21,7 @@ namespace JobHunting.Controllers
         }
 
         [HttpPost]
+        [EnableRateLimiting("auth-register")]
         public async Task<IActionResult> Create([FromBody]CreateUserRequest request, CancellationToken ct = default)
         {
             var result = await _service.CreateAsync(request, ct);
@@ -38,6 +40,7 @@ namespace JobHunting.Controllers
 
         [HttpPut("change/password")]
         [Authorize]
+        [EnableRateLimiting("auth-password")]
         public async Task<IActionResult> ChangePassword([FromBody]ChangeProfile.ChangePassword password, CancellationToken ct = default)
         {
             var result = await _service.ChangePasswordAsync(password, ct);

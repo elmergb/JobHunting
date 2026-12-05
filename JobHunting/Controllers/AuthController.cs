@@ -2,6 +2,7 @@ using JobHunting.Application.Dtos.Request;
 using JobHunting.Application.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace JobHunting.Controllers
 {
@@ -24,6 +25,7 @@ namespace JobHunting.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting("auth-login")]
         public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct = default)
         {
             var result = await _service.LoginAsync(request, ct);
@@ -33,6 +35,7 @@ namespace JobHunting.Controllers
         }
 
         [HttpPost("refresh")]
+        [EnableRateLimiting("auth-refresh")]
         public async Task<IActionResult> Refresh(CancellationToken ct = default)
         {
             if (!TrustedOrigin()) return Forbid();
@@ -65,7 +68,7 @@ namespace JobHunting.Controllers
         private bool TrustedOrigin()
         {
             if (!Request.Headers.TryGetValue("Origin", out var origin))
-                return true;
+                return false;
 
             return _configuration.GetSection("Auth:AllowedOrigins").
                 Get<string[]>()?.Contains(origin.ToString(), 
