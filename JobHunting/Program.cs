@@ -38,6 +38,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("auth-refresh", context => AuthLimit(context, 30, TimeSpan.FromMinutes(1)));
     options.AddPolicy("auth-password", context => AuthLimit(context, 5, TimeSpan.FromMinutes(15),
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.User.FindFirst("sub")?.Value));
+    options.AddPolicy("external-search", context => AuthLimit(context, 5, TimeSpan.FromMinutes(1),
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.User.FindFirst("sub")?.Value));
 });
 
 static RateLimitPartition<string> AuthLimit(HttpContext context, int permits, TimeSpan window, string? userId = null) =>
@@ -47,6 +49,7 @@ static RateLimitPartition<string> AuthLimit(HttpContext context, int permits, Ti
 // Application services
 builder.Services.AddScoped<IJobApplicationService, JobApplicationService>();
 builder.Services.AddScoped<JobPostingService>();
+builder.Services.AddScoped<ExternalJobSearchService>();
 builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<ScheduleConflictService>();
 builder.Services.AddScoped<IUserService, UserService>();
