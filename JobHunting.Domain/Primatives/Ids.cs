@@ -37,6 +37,10 @@ namespace JobHunting.Domain.Primatives
     {
         public static UserId New() => new(Guid.NewGuid());
     }
+    public record CareerPreferenceId(Guid Value)
+    {
+        public static CareerPreferenceId New() => new(Guid.NewGuid());
+    }
 
     public record ProfileId(Guid Value)
     {

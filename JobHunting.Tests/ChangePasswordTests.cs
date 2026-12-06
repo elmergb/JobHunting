@@ -79,7 +79,7 @@ public class ChangePasswordTests
         var unit = new FakeUnitOfWork();
         var sessions = new FakeSessions();
         var current = new FakeCurrentUser { UserId = authenticated ? user.Id.Value.ToString() : null };
-        return (new UserService(repository, hasher, current, unit, sessions), user, hasher, unit, sessions);
+        return (new UserService(repository, hasher, current, unit, sessions, null!), user, hasher, unit, sessions);
     }
 
     private sealed class FakeCurrentUser : ICurrentUserService

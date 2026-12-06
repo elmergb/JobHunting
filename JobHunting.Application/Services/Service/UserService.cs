@@ -20,14 +20,16 @@ namespace JobHunting.Application.Services.Service
         private readonly ICurrentUserService _currentUser;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IRefreshSessionStore _sessions;
+        private readonly IUserCareerPreferenceRepository _careerPreferences;
 
-        public UserService(IUserRepository userRepository, IPasswordHasher<User> passwordHasher, ICurrentUserService currentUserService, IUnitOfWork unitOfWork, IRefreshSessionStore sessions)
+        public UserService(IUserRepository userRepository, IPasswordHasher<User> passwordHasher, ICurrentUserService currentUserService, IUnitOfWork unitOfWork, IRefreshSessionStore sessions, IUserCareerPreferenceRepository careerPreferences)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _currentUser = currentUserService;
             _unitOfWork = unitOfWork;
             _sessions = sessions;
+            _careerPreferences = careerPreferences;
         }
 
         public async Task<Result<UserResponse>> CreateAsync(CreateUserRequest request, CancellationToken ct = default)
@@ -62,7 +64,14 @@ namespace JobHunting.Application.Services.Service
                 passwordHash: passwordHash
             );
 
-            await _userRepository.AddAsync(user, ct);
+            await _unitOfWork.ExecuteInTransactionAsync(async () =>
+            {
+                // UserRepository currently saves immediately; the transaction keeps both inserts atomic.
+                await _userRepository.AddAsync(user, ct);
+                await _careerPreferences.AddAsync(UserCareerPreference.Pending(user.Id, DateTime.UtcNow), ct);
+                await _unitOfWork.SaveChangesAsync(ct);
+                return true;
+            }, ct);
 
             return Result<UserResponse>.Success(MapToResponse(user));
         }

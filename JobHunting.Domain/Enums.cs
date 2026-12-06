@@ -5,6 +5,9 @@ using System.Text;
 namespace JobHunting.Domain
 {
     public enum EmploymentType { Unspecified, FullTime, PartTime, Internship, Contract, Temporary, Freelance, Apprenticeship }
+    public enum OnboardingStatus { Pending, Completed, Skipped }
+    public enum CareerGoal { Internship, FirstJob, CareerChange, Exploring }
+    public enum ExperienceLevel { Student, FreshGraduate, EntryLevel, MidLevel, SeniorLevel }
     public enum PostingAvailability { Published, Closed }
     public enum CompensationKind { Undisclosed, Paid, Unpaid }
     public enum CompensationPeriod { Hour, Day, Week, Month, Year, OneTime }

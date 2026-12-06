@@ -21,6 +21,7 @@ namespace JobHunting.Infrastructure.Persistence
         public DbSet<AuthSession> AuthSessions { get; set; } = null!;
         public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
         public DbSet<UserProfile> UserProfiles { get; set; } = null!;
+        public DbSet<UserCareerPreference> UserCareerPreferences { get; set; } = null!;
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 

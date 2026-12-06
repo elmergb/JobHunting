@@ -1,13 +1,14 @@
 using JobHunting.Application.Common;
 using JobHunting.Application.Dtos.Request;
 using JobHunting.Application.Dtos.Responses;
+using JobHunting.Application.Services.Interface;
 using JobHunting.Domain.Entities;
 using JobHunting.Domain.Primatives;
 using JobHunting.Domain.Repositories;
 
 namespace JobHunting.Application.Services.Service;
 
-public sealed class JobPostingService(IJobPostingRepository postings)
+public sealed class JobPostingService(IJobPostingRepository postings) : IJobPostingService
 {
     public async Task<Result<JobPostingPage>> SearchAsync(JobPostingQuery query, CancellationToken ct)
     {

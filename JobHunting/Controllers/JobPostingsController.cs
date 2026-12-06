@@ -1,12 +1,12 @@
 using JobHunting.Application.Dtos.Request;
-using JobHunting.Application.Services.Service;
+using JobHunting.Application.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JobHunting.Controllers;
 
 [ApiController]
 [Route("api/job-postings")]
-public sealed class JobPostingsController(JobPostingService service) : ControllerBase
+public sealed class JobPostingsController(IJobPostingService service) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Search([FromQuery] JobPostingQuery query, CancellationToken ct) =>
