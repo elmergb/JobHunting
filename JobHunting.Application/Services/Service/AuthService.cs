@@ -113,7 +113,9 @@ namespace JobHunting.Application.Services.Service
                 return Result<IReadOnlyList<AuthSessionResponse>>.Failure(Error.Unauthorized("Not authenticated"));
             var sessions = await _sessions.GetActiveAsync(userId, DateTime.UtcNow, ct);
             return Result<IReadOnlyList<AuthSessionResponse>>.Success(sessions.Select(x =>
-                new AuthSessionResponse(x.Id, x.CreatedAt, x.ExpiresAt, x.LastActiveAt, x.UserAgent, x.Id == sessionId)).ToList());
+                new AuthSessionResponse(x.Id, AsUtc(x.CreatedAt), AsUtc(x.ExpiresAt),
+                    x.LastActiveAt is { } lastActiveAt ? AsUtc(lastActiveAt) : null,
+                    x.UserAgent, x.Id == sessionId)).ToList());
         }
 
         public async Task<Result> RevokeSessionAsync(Guid sessionId, CancellationToken ct = default)
@@ -137,6 +139,7 @@ namespace JobHunting.Application.Services.Service
         }
 
         private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+        private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
         private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
 

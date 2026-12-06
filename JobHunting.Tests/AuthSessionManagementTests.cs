@@ -2,7 +2,10 @@ using JobHunting.Application.Services.Interface;
 using JobHunting.Application.Services.Service;
 using JobHunting.Application.Settings;
 using JobHunting.Domain.Entities;
+using JobHunting.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace JobHunting.Tests;
 
@@ -34,6 +37,51 @@ public class AuthSessionManagementTests
         Assert.True(result.Value.Single(x => x.Id == current.Id).IsCurrent);
         Assert.False(result.Value.Single(x => x.Id == other.Id).IsCurrent);
         Assert.Equal("Browser A", result.Value.Single(x => x.Id == current.Id).UserAgent);
+    }
+
+    [Fact]
+    public async Task SessionResponseMarksSqlServerClockValuesAsUtc()
+    {
+        var owner = Guid.NewGuid();
+        var signIn = new DateTime(2026, 12, 5, 16, 30, 0, DateTimeKind.Unspecified);
+        var session = AuthSession.Create(owner, signIn, signIn.AddDays(1));
+        var service = CreateService(owner, session.Id, new SessionStore { Sessions = [session] });
+
+        var result = await service.GetSessionsAsync();
+
+        Assert.True(result.IsSuccess);
+        var response = Assert.Single(result.Value!);
+        Assert.Equal(DateTimeKind.Utc, response.CreatedAt.Kind);
+        Assert.Equal(DateTimeKind.Utc, response.LastActiveAt!.Value.Kind);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(response, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Assert.EndsWith("Z", json.RootElement.GetProperty("createdAt").GetString());
+        Assert.EndsWith("Z", json.RootElement.GetProperty("lastActiveAt").GetString());
+    }
+
+    [Fact]
+    public void SessionPersistenceRestoresUtcKindFromDatetime2()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer("Server=unused;Database=unused;Trusted_Connection=True").Options;
+        using var db = new AppDbContext(options);
+        var timestamp = new DateTime(2026, 12, 5, 16, 30, 0, DateTimeKind.Unspecified);
+        var timestampFields = new[]
+        {
+            (Entity: typeof(AuthSession), Names: new[] { nameof(AuthSession.CreatedAt), nameof(AuthSession.ExpiresAt),
+                nameof(AuthSession.RevokedAt), nameof(AuthSession.LastActiveAt) }),
+            (Entity: typeof(RefreshToken), Names: new[] { nameof(RefreshToken.CreatedAt), nameof(RefreshToken.ExpiresAt),
+                nameof(RefreshToken.ConsumedAt), nameof(RefreshToken.RevokedAt) })
+        };
+
+        foreach (var (type, names) in timestampFields)
+            foreach (var name in names)
+            {
+                var converter = db.Model.FindEntityType(type)!.FindProperty(name)!.GetValueConverter()!;
+                var restored = (DateTime)converter.ConvertFromProvider(timestamp)!;
+                Assert.Equal(timestamp.Ticks, restored.Ticks);
+                Assert.Equal(DateTimeKind.Utc, restored.Kind);
+                Assert.Throws<InvalidOperationException>(() => converter.ConvertToProvider(timestamp));
+            }
     }
 
     [Fact]

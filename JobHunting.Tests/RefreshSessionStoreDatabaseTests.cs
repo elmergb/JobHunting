@@ -43,6 +43,8 @@ public class RefreshSessionStoreDatabaseTests
 
             var rotated = await store.RotateAsync("old-hash", "new-hash", now.AddMinutes(7), TimeSpan.FromDays(7), default);
             Assert.Equal(session, rotated?.SessionId);
+            Assert.Equal(now, (await db.AuthSessions.AsNoTracking().SingleAsync(x => x.Id == session)).CreatedAt);
+            Assert.Equal(now.AddMinutes(7), (await db.AuthSessions.AsNoTracking().SingleAsync(x => x.Id == session)).LastActiveAt);
             Assert.True(await store.IsActiveAsync(session, now.AddMinutes(7), default));
             Assert.Null(await store.RotateAsync("old-hash", "another-hash", now.AddMinutes(8), TimeSpan.FromDays(7), default));
             Assert.False(await store.IsActiveAsync(session, now.AddMinutes(8), default));

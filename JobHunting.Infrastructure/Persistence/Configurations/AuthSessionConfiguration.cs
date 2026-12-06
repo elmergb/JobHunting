@@ -10,6 +10,10 @@ public sealed class AuthSessionConfiguration : IEntityTypeConfiguration<AuthSess
     {
         builder.ToTable("tblAuthSession");
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.CreatedAt).HasConversion(UtcDateTimeConverter.Instance);
+        builder.Property(x => x.ExpiresAt).HasConversion(UtcDateTimeConverter.Instance);
+        builder.Property(x => x.RevokedAt).HasConversion(UtcDateTimeConverter.Instance);
+        builder.Property(x => x.LastActiveAt).HasConversion(UtcDateTimeConverter.Instance);
         builder.Property(x => x.UserAgent).HasMaxLength(256);
         builder.HasIndex(x => new { x.UserId, x.RevokedAt, x.ExpiresAt });
         builder.Property(x => x.UserId).HasConversion(id => id.Value, value => new JobHunting.Domain.Primatives.UserId(value));

@@ -8,6 +8,10 @@ namespace JobHunting.Domain.Primatives
     {
         public static CompanyId New() => new(Guid.NewGuid());
     }
+    public record JobPostingId(Guid Value)
+    {
+        public static JobPostingId New() => new(Guid.NewGuid());
+    }
 
     public record ApplicationId(Guid Value)
     {

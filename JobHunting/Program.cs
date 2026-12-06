@@ -46,6 +46,7 @@ static RateLimitPartition<string> AuthLimit(HttpContext context, int permits, Ti
 
 // Application services
 builder.Services.AddScoped<IJobApplicationService, JobApplicationService>();
+builder.Services.AddScoped<JobPostingService>();
 builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<ScheduleConflictService>();
 builder.Services.AddScoped<IUserService, UserService>();

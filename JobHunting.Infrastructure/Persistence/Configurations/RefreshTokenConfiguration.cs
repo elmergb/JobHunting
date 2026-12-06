@@ -10,6 +10,10 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
     {
         builder.ToTable("tblRefreshToken");
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.CreatedAt).HasConversion(UtcDateTimeConverter.Instance);
+        builder.Property(x => x.ExpiresAt).HasConversion(UtcDateTimeConverter.Instance);
+        builder.Property(x => x.ConsumedAt).HasConversion(UtcDateTimeConverter.Instance);
+        builder.Property(x => x.RevokedAt).HasConversion(UtcDateTimeConverter.Instance);
         builder.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
         builder.HasIndex(x => x.TokenHash).IsUnique();
         builder.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);

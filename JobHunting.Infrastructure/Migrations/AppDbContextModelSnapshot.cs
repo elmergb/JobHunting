@@ -295,6 +295,107 @@ namespace JobHunting.Infrastructure.Migrations
                     b.ToTable("JobApplications");
                 });
 
+            modelBuilder.Entity("JobHunting.Domain.Entities.JobPosting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ApplicationUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int>("Availability")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CanonicalUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime?>("ClosingAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EligibilityRequirements")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("EmploymentType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalPostingId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Industry")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("InternshipDurationWeeks")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ProviderKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("WorkType")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosingAt");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("Availability", "PublishedAt");
+
+                    b.HasIndex("EmploymentType", "WorkType");
+
+                    b.HasIndex("ProviderKey", "ExternalPostingId")
+                        .IsUnique()
+                        .HasFilter("[ProviderKey] IS NOT NULL AND [ExternalPostingId] IS NOT NULL");
+
+                    b.ToTable("tblJobPosting", (string)null);
+                });
+
             modelBuilder.Entity("JobHunting.Domain.Entities.Offer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -677,6 +778,66 @@ namespace JobHunting.Infrastructure.Migrations
                     b.Navigation("SalaryExpectation");
 
                     b.Navigation("Source")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobHunting.Domain.Entities.JobPosting", b =>
+                {
+                    b.HasOne("JobHunting.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("JobHunting.Domain.ValueObjects.CompensationRange", "Compensation", b1 =>
+                        {
+                            b1.Property<Guid>("JobPostingId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<decimal?>("Allowance")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)")
+                                .HasColumnName("CompensationAllowance");
+
+                            b1.Property<string>("Currency")
+                                .HasMaxLength(3)
+                                .HasColumnType("nvarchar(3)")
+                                .HasColumnName("CompensationCurrency");
+
+                            b1.Property<decimal?>("FixedAmount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)")
+                                .HasColumnName("CompensationFixed");
+
+                            b1.Property<int>("Kind")
+                                .HasColumnType("int")
+                                .HasColumnName("CompensationKind");
+
+                            b1.Property<decimal?>("Maximum")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)")
+                                .HasColumnName("CompensationMaximum");
+
+                            b1.Property<decimal?>("Minimum")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)")
+                                .HasColumnName("CompensationMinimum");
+
+                            b1.Property<int?>("Period")
+                                .HasColumnType("int")
+                                .HasColumnName("CompensationPeriod");
+
+                            b1.HasKey("JobPostingId");
+
+                            b1.ToTable("tblJobPosting");
+
+                            b1.WithOwner()
+                                .HasForeignKey("JobPostingId");
+                        });
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Compensation")
                         .IsRequired();
                 });
 

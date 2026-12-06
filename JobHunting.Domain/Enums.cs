@@ -4,6 +4,10 @@ using System.Text;
 
 namespace JobHunting.Domain
 {
+    public enum EmploymentType { Unspecified, FullTime, PartTime, Internship, Contract, Temporary, Freelance, Apprenticeship }
+    public enum PostingAvailability { Published, Closed }
+    public enum CompensationKind { Undisclosed, Paid, Unpaid }
+    public enum CompensationPeriod { Hour, Day, Week, Month, Year, OneTime }
     public enum ApplicationStatus
     {
         Wishlist,
