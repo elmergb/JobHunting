@@ -19,7 +19,7 @@ public sealed class ExternalJobSearchTests
             new("-9223372036854775808", "jooble-ph", "QA Intern", null, null, null, null, null, null, "https://ph.jooble.org/jdp/1", null),
             new("-9223372036854775808", "jooble-ph", "QA Intern", null, null, null, null, null, null, "https://ph.jooble.org/jdp/1", null)
         ] };
-        var service = new ExternalJobSearchService(provider);
+        var service = new ExternalJobSearchService(provider, new CareerSuggestionService());
         var result = await service.SearchAsync(new ExternalJobSearchRequest(
             OpportunityType: "internships", Course: "Information Technology", RoleIndex: 2,
             Location: "Manila", Page: 2), default);
@@ -30,14 +30,14 @@ public sealed class ExternalJobSearchTests
         Assert.Equal(50, result.Value!.TotalCount);
         Assert.False(result.Value.ExactOpportunityTypeFilterApplied);
         Assert.Single(result.Value.Jobs);
-        Assert.Equal(5, result.Value.AvailableRoles.Count);
+        Assert.Equal(7, result.Value.AvailableRoles.Count);
     }
 
     [Fact]
     public async Task CustomKeywordsGeneralDiscoveryAndInvalidPaging()
     {
         var provider = new StubProvider();
-        var service = new ExternalJobSearchService(provider);
+        var service = new ExternalJobSearchService(provider, new CareerSuggestionService());
         var custom = await service.SearchAsync(new ExternalJobSearchRequest(
             OpportunityType: "jobs", Keywords: "Civil Engineer", Industry: "Construction"), default);
         Assert.Equal("Civil Engineer Construction", custom.Value!.Query);
@@ -46,6 +46,31 @@ public sealed class ExternalJobSearchTests
         Assert.Equal("Philippines", general.Value.Location);
         var invalid = await service.SearchAsync(new ExternalJobSearchRequest(PageSize: 21), default);
         Assert.True(invalid.IsFailure);
+        Assert.Equal(2, provider.CallCount);
+    }
+
+    [Fact]
+    public async Task SuggestionLookupDoesNotSearchProviderAndAliasKeepsRoleIndex()
+    {
+        var provider = new StubProvider();
+        var suggestions = new CareerSuggestionService();
+        var catalog = suggestions.GetSuggestions(new CareerSuggestionQuery
+            { Course = "BSIT", Industries = ["Technology", "Finance"] });
+        Assert.True(catalog.IsSuccess);
+        Assert.Equal(0, provider.CallCount);
+
+        var search = new ExternalJobSearchService(provider, suggestions);
+        var result = await search.SearchAsync(new ExternalJobSearchRequest(
+            Course: "BSIT", Industry: "Technology", RoleIndex: 2, OpportunityType: "internships"), default);
+        Assert.Equal("QA Technology internship", result.Value!.Query);
+        Assert.Equal("QA", result.Value.AvailableRoles[2]);
+        Assert.Equal(1, provider.CallCount);
+
+        var custom = await search.SearchAsync(new ExternalJobSearchRequest(
+            Course: "BSIT", Roles: ["Custom Role", "QA Tester"], RoleIndex: 1,
+            Keywords: "Manual search"), default);
+        Assert.Equal("Manual search", custom.Value!.Query);
+        Assert.Equal(["Custom Role", "QA Tester"], custom.Value.AvailableRoles);
         Assert.Equal(2, provider.CallCount);
     }
 

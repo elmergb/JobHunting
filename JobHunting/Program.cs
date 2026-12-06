@@ -54,6 +54,7 @@ builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<ScheduleConflictService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ICareerPreferenceService, CareerPreferenceService>();
+builder.Services.AddSingleton<ICareerSuggestionService, CareerSuggestionService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IResumeService, ResumeService>();
 

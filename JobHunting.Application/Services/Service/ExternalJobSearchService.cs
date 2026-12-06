@@ -5,7 +5,7 @@ using JobHunting.Application.Services.Interface;
 
 namespace JobHunting.Application.Services.Service;
 
-public sealed class ExternalJobSearchService(IExternalJobProvider provider)
+public sealed class ExternalJobSearchService(IExternalJobProvider provider, ICareerSuggestionService suggestions)
 {
     public async Task<Result<ExternalJobSearchResponse>> SearchAsync(ExternalJobSearchRequest request, CancellationToken ct)
     {
@@ -20,7 +20,8 @@ public sealed class ExternalJobSearchService(IExternalJobProvider provider)
 
         var roles = request.Roles is { Count: > 0 }
             ? request.Roles.Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
-            : CourseRoleSuggestions.For(request.Course);
+            : suggestions.SuggestRoles(request.Course,
+                string.IsNullOrWhiteSpace(request.Industry) ? null : [request.Industry]).ToArray();
         if (roles.Length == 0 && !string.IsNullOrWhiteSpace(request.Course))
             roles = [request.Course.Trim()];
         if (request.RoleIndex >= roles.Length && (roles.Length > 0 || request.RoleIndex != 0))
@@ -58,20 +59,5 @@ public sealed class ExternalJobSearchService(IExternalJobProvider provider)
             };
             return Result<ExternalJobSearchResponse>.Failure(error);
         }
-    }
-}
-
-internal static class CourseRoleSuggestions
-{
-    public static string[] For(string? course)
-    {
-        var name = course?.Trim().ToLowerInvariant();
-        if (name is null) return [];
-        if (name.Contains("information technology") || name.Contains("computer science") || name == "it")
-            return ["Software Developer", "Backend Developer", "QA", "IT Support", "Data Analyst"];
-        if (name.Contains("account")) return ["Accounting", "Bookkeeping", "Audit"];
-        if (name.Contains("marketing")) return ["Marketing", "Digital Marketing", "Content Marketing"];
-        if (name.Contains("business")) return ["Business Analyst", "Operations", "Sales"];
-        return [];
     }
 }
