@@ -42,12 +42,14 @@ public sealed class UserCareerPreference : Entity<CareerPreferenceId>
             course.Any(char.IsControl)))
             throw new DomainException("Course must be 1 to 120 characters");
         if (experienceLevel is { } level && !Enum.IsDefined(level)) throw new DomainException("Invalid experience level");
+
         var checkedGoals = ValidateEnums(goals, 8, "career goals");
         var checkedIndustries = ValidateStrings(industries, "industries");
         var checkedRoles = ValidateStrings(roles, "roles");
         var checkedEmploymentTypes = ValidateEnums(employmentTypes, 8, "employment types", value => value != EmploymentType.Unspecified);
         var checkedArrangements = ValidateEnums(workArrangements, 3, "work arrangements");
         var checkedLocations = ValidateStrings(locations, "locations");
+
         CareerGoals = checkedGoals;
         Industries = checkedIndustries;
         Roles = checkedRoles;

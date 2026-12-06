@@ -32,7 +32,8 @@ public sealed class JobPosting : Entity<JobPostingId>
     public DateTime? LastSeenAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    public bool IsAvailable(DateTime now) => Availability == PostingAvailability.Published && PublishedAt <= now &&
+    public bool IsAvailable(DateTime now) => 
+        Availability == PostingAvailability.Published && PublishedAt <= now &&
         (ClosingAt is null || ClosingAt > now) && (ExpiresAt is null || ExpiresAt > now);
 
     public static JobPosting Create(CompanyId companyId, string title, string description,
@@ -44,29 +45,49 @@ public sealed class JobPosting : Entity<JobPostingId>
         string? providerKey = null, string? externalPostingId = null, string? canonicalUrl = null,
         DateTime? lastSeenAt = null)
     {
-        if (companyId is null || companyId.Value == Guid.Empty) throw new DomainException("Company is required");
-        if (string.IsNullOrWhiteSpace(title)) throw new DomainException("Posting title is required");
-        if (title.Trim().Length > 200) throw new DomainException("Posting title is too long");
-        if (string.IsNullOrWhiteSpace(description)) throw new DomainException("Posting description is required");
+
+        if (companyId is null || companyId.Value == Guid.Empty) 
+            throw new DomainException("Company is required");
+
+        if (string.IsNullOrWhiteSpace(title)) 
+            throw new DomainException("Posting title is required");
+
+        if (title.Trim().Length > 200) 
+            throw new DomainException("Posting title is too long");
+
+        if (string.IsNullOrWhiteSpace(description)) 
+            throw new DomainException("Posting description is required");
+
         if (industry?.Trim().Length > 100 || category?.Trim().Length > 100 ||
             city?.Trim().Length > 120 || state?.Trim().Length > 120 || country?.Trim().Length > 120 ||
             eligibilityRequirements?.Trim().Length > 2000 || applicationUrl?.Trim().Length > 2048 ||
             canonicalUrl?.Trim().Length > 2048 || providerKey?.Trim().Length > 100 || externalPostingId?.Trim().Length > 450)
             throw new DomainException("Posting field is too long");
-        if (!Enum.IsDefined(employmentType) || !Enum.IsDefined(workType)) throw new DomainException("Invalid posting type");
+
+        if (!Enum.IsDefined(employmentType) || !Enum.IsDefined(workType)) 
+            throw new DomainException("Invalid posting type");
+
         if (publishedAt.Kind != DateTimeKind.Utc || closingAt is { Kind: not DateTimeKind.Utc } ||
             expiresAt is { Kind: not DateTimeKind.Utc } || lastSeenAt is { Kind: not DateTimeKind.Utc })
             throw new DomainException("Posting timestamps must be UTC");
-        if (closingAt <= publishedAt || expiresAt <= publishedAt) throw new DomainException("Closing and expiry must follow publication");
+
+        if (closingAt <= publishedAt || expiresAt <= publishedAt) 
+            throw new DomainException("Closing and expiry must follow publication");
+
         if (internshipDurationWeeks is <= 0 || internshipDurationWeeks is > 260)
             throw new DomainException("Invalid internship duration");
+
         if (employmentType != EmploymentType.Internship && (internshipDurationWeeks is not null || !string.IsNullOrWhiteSpace(eligibilityRequirements)))
             throw new DomainException("Internship details require an internship posting");
+
         if ((providerKey is null) != (externalPostingId is null))
             throw new DomainException("Provider and external ID must be supplied together");
+
         if (providerKey is not null && (string.IsNullOrWhiteSpace(providerKey) || string.IsNullOrWhiteSpace(externalPostingId)))
             throw new DomainException("Provider and external ID cannot be blank");
+
         static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
         return new JobPosting { Id = JobPostingId.New(), CompanyId = companyId, Title = title.Trim(),
             Description = description.Trim(), EmploymentType = employmentType, WorkType = workType,
             PublishedAt = publishedAt, ClosingAt = closingAt, ExpiresAt = expiresAt,
