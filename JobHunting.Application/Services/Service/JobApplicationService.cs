@@ -63,6 +63,12 @@ namespace JobHunting.Application.Services.Service
             if (string.IsNullOrWhiteSpace(request.Application.WorkType))
                 return Result<ApplicationResponse>.Failure(Error.Invalid("WorkType is required"));
 
+            if (request.Application.EmploymentType is { } employmentType && !Enum.IsDefined(employmentType))
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Invalid employment type"));
+            if (request.Application.Location is { } applicationLocation &&
+                !applicationLocation.IsRemote && string.IsNullOrWhiteSpace(applicationLocation.City))
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Application location city is required unless remote"));
+
             Money? salaryExpectation = null;
             if (request.Application.SalaryExpectation.HasValue && request.Application.SalaryExpectation.Value > 0)
             {
@@ -110,6 +116,10 @@ namespace JobHunting.Application.Services.Service
                 return Result<ApplicationResponse>.Failure(Error.Invalid("Invalid closure reason"));
             if (initialStatus != ApplicationStatus.Closed && closureReason is not null)
                 return Result<ApplicationResponse>.Failure(Error.Invalid("Closure reason is only valid for Closed applications"));
+            if (request.Application.AppliedDate == default(DateTime))
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Applied date is invalid"));
+            if (initialStatus == ApplicationStatus.Wishlist && request.Application.AppliedDate is not null)
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Wishlist applications cannot have an applied date"));
 
             var response = await _unitOfWork.ExecuteInTransactionAsync(async () =>
             {
@@ -122,6 +132,9 @@ namespace JobHunting.Application.Services.Service
                     source: source,
                     salaryExpectation: salaryExpectation,
                     workType: workType);
+                savedApplication.SetEmploymentType(request.Application.EmploymentType);
+                if (request.Application.Location is { } location)
+                    savedApplication.SetLocation(location);
                 if (request.Application.PostedSalaryAmount is > 0)
                     savedApplication.SetPostedSalaryRange(new Money(request.Application.PostedSalaryAmount.Value, request.Application.SalaryCurrency ?? "USD"));
                 if (initialStatus == ApplicationStatus.Applied)
@@ -263,7 +276,8 @@ namespace JobHunting.Application.Services.Service
             if (request.JobTitle is null && request.JobDescription is null && request.SalaryExpectation is null &&
                 request.SalaryCurrency is null && request.PostedSalaryAmount is null && request.SourceType is null &&
                 request.SourceUrl is null && request.ReferralName is null && request.WorkType is null &&
-                request.AppliedDate is null && request.Notes is null && request.Location is null)
+                request.AppliedDate is null && request.Notes is null && request.Location is null &&
+                request.EmploymentType is null && !request.ClearEmploymentType)
                 return Result<ApplicationResponse>.Failure(Error.Invalid("At least one field is required"));
 
             if (request.JobTitle is not null && string.IsNullOrWhiteSpace(request.JobTitle))
@@ -277,8 +291,13 @@ namespace JobHunting.Application.Services.Service
             if (request.AppliedDate is not null && application.Status == ApplicationStatus.Wishlist &&
                 !application.History.Any(change => change.ToStatus == ApplicationStatus.Applied))
                 return Result<ApplicationResponse>.Failure(Error.Invalid("Mark the application as Applied before setting its application date"));
-            if (request.Location is { } requestedLocation && string.IsNullOrWhiteSpace(requestedLocation.City))
-                return Result<ApplicationResponse>.Failure(Error.Invalid("Location city is required"));
+            if (request.Location is { } requestedLocation && !requestedLocation.IsRemote &&
+                string.IsNullOrWhiteSpace(requestedLocation.City))
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Application location city is required unless remote"));
+            if (request.EmploymentType is { } requestedEmploymentType && !Enum.IsDefined(requestedEmploymentType))
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Invalid employment type"));
+            if (request.ClearEmploymentType && request.EmploymentType is not null)
+                return Result<ApplicationResponse>.Failure(Error.Invalid("Choose an employment type or clear it"));
 
             SourceType? sourceType = null;
             if (request.SourceType is not null)
@@ -302,8 +321,9 @@ namespace JobHunting.Application.Services.Service
             if (request.JobTitle is not null) application.UpdateJobTitle(request.JobTitle);
             if (request.JobDescription is not null) application.SetJobDescription(EmptyToNull(request.JobDescription));
             if (request.Notes is not null) application.SetNotes(EmptyToNull(request.Notes));
-            if (request.Location is { } location) application.SetLocation(new Location(location.City.Trim(),
-                EmptyToNull(location.State?.Trim()), EmptyToNull(location.Country?.Trim()), location.IsRemote));
+            if (request.Location is { } location) application.SetLocation(location);
+            if (request.ClearEmploymentType) application.SetEmploymentType(null);
+            else if (request.EmploymentType is { } employmentType) application.SetEmploymentType(employmentType);
             if (request.AppliedDate is { } appliedDate) application.SetAppliedDate(appliedDate);
             if (workType is { } selectedWorkType) application.SetWorkType(selectedWorkType);
 
@@ -427,12 +447,13 @@ namespace JobHunting.Application.Services.Service
                     .AsReadOnly(),
                 CompanyIndustry: company?.Industry,
                 CompanySize: company?.Size?.ToString(),
-                CompanyLocation: (application.Location ?? company?.Location) is { } location
+                CompanyLocation: company?.Location is { } location
                     ? location.IsRemote ? "Remote" : string.Join(", ", new[] { location.City, location.State, location.Country }.Where(part => !string.IsNullOrWhiteSpace(part)))
                     : null,
                 Notes: application.Notes,
                 IsArchived: application.IsArchived,
-                Location: application.Location ?? company?.Location
+                Location: application.Location,
+                EmploymentType: application.EmploymentType
             );
         }
 

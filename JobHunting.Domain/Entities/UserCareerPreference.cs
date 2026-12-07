@@ -22,15 +22,21 @@ public sealed class UserCareerPreference : Entity<CareerPreferenceId>
     public DateTime? CompletedAt { get; private set; }
     public DateTime? SkippedAt { get; private set; }
 
-    public static UserCareerPreference Pending(UserId userId, DateTime now) => Create(userId, OnboardingStatus.Pending, now);
+    public static UserCareerPreference Pending(UserId userId, DateTime now) => 
+        Create(userId, OnboardingStatus.Pending, now);
     public static UserCareerPreference SkippedForExistingUser(UserId userId, DateTime now) => Create(userId, OnboardingStatus.Skipped, now);
 
     private static UserCareerPreference Create(UserId userId, OnboardingStatus status, DateTime now)
     {
         RequireUtc(now);
         if (userId is null || userId.Value == Guid.Empty) throw new DomainException("User is required");
-        return new UserCareerPreference { Id = CareerPreferenceId.New(), UserId = userId, Status = status,
-            CreatedAt = now, UpdatedAt = now, SkippedAt = status == OnboardingStatus.Skipped ? now : null };
+        return new UserCareerPreference { Id = CareerPreferenceId.New(), 
+            UserId = userId, 
+            Status = status,
+            CreatedAt = now, 
+            UpdatedAt = now, 
+            SkippedAt = status == OnboardingStatus.Skipped ? now : null 
+        };
     }
 
     public void Update(string? course, ExperienceLevel? experienceLevel, IReadOnlyList<CareerGoal>? goals,

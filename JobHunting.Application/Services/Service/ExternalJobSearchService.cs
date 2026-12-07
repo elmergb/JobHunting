@@ -10,6 +10,7 @@ public sealed class ExternalJobSearchService(IExternalJobProvider provider, ICar
     public async Task<Result<ExternalJobSearchResponse>> SearchAsync(ExternalJobSearchRequest request, CancellationToken ct)
     {
         var type = request.OpportunityType?.Trim().ToLowerInvariant();
+
         if (type is not ("all" or "jobs" or "internships") || request.Page is < 1 or > 100 ||
             request.PageSize is < 1 or > 20 || request.RoleIndex < 0 ||
             request.Roles is { Count: > 8 } ||
@@ -22,6 +23,7 @@ public sealed class ExternalJobSearchService(IExternalJobProvider provider, ICar
             ? request.Roles.Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
             : suggestions.SuggestRoles(request.Course,
                 string.IsNullOrWhiteSpace(request.Industry) ? null : [request.Industry]).ToArray();
+
         if (roles.Length == 0 && !string.IsNullOrWhiteSpace(request.Course))
             roles = [request.Course.Trim()];
         if (request.RoleIndex >= roles.Length && (roles.Length > 0 || request.RoleIndex != 0))

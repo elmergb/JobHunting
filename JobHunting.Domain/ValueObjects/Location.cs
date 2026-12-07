@@ -13,14 +13,14 @@ namespace JobHunting.Domain.ValueObjects
 
         private Location() { } // EF Core
 
-        public Location(string city, string? state = null, string? country = null, bool isRemote = false)
+        public Location(string? city, string? state = null, string? country = null, bool isRemote = false)
         {
-            if (string.IsNullOrWhiteSpace(city))
-                throw new Exceptions.DomainException("City cannot be empty");
+            if (!isRemote && string.IsNullOrWhiteSpace(city))
+                throw new Exceptions.DomainException("City is required for a non-remote location");
 
-            City = city;
-            State = state;
-            Country = country;
+            City = city?.Trim() ?? string.Empty;
+            State = state?.Trim();
+            Country = country?.Trim();
             IsRemote = isRemote;
         }
     }

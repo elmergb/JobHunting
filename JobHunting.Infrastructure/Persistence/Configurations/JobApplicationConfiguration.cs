@@ -32,6 +32,8 @@ namespace JobHunting.Infrastructure.Persistence.Configurations
                     id => id.Value,
                     value => new CompanyId(value));
 
+            builder.Property(x => x.EmploymentType).HasConversion<int?>();
+
             builder.OwnsOne(x => x.SalaryExpectation, money =>
             {
                 money.Property(m => m.Amount)

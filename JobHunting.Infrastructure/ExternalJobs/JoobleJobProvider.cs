@@ -34,18 +34,22 @@ public sealed class JoobleJobProvider(IHttpClientFactory clients, IConfiguration
         {
             using var response = await clients.CreateClient("Jooble").SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, ct);
+
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
             {
                 budget.ExhaustToday();
                 throw new ExternalProviderException(ExternalProviderFailure.RateLimited);
             }
+
             if (response.StatusCode == HttpStatusCode.Forbidden)
                 throw new ExternalProviderException(ExternalProviderFailure.Configuration);
             if (!response.IsSuccessStatusCode)
                 throw new ExternalProviderException(ExternalProviderFailure.Unavailable);
 
             await response.Content.LoadIntoBufferAsync(1_000_000, ct);
+
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
+
             using var document = await JsonDocument.ParseAsync(stream, new JsonDocumentOptions { MaxDepth = 16 }, ct);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
@@ -91,6 +95,7 @@ public sealed class JoobleJobProvider(IHttpClientFactory clients, IConfiguration
     private static string? PlainText(string? html)
     {
         if (string.IsNullOrWhiteSpace(html)) return null;
+
         var decoded = WebUtility.HtmlDecode(html.Length > 8000 ? html[..8000] : html);
         decoded = Regex.Replace(decoded, @"<(script|style)\b[^>]*>[\s\S]*?</\1\s*>", " ",
             RegexOptions.IgnoreCase, RegexTimeout);

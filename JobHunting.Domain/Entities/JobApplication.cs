@@ -22,6 +22,7 @@ namespace JobHunting.Domain.Entities
         public DateTime? AppliedDate { get; private set; }
         public ApplicationSource Source { get; private set; }
         public WorkType WorkType { get; private set; }
+        public EmploymentType? EmploymentType { get; private set; }
         public ApplicationStatus Status { get; private set; }
         public ApplicationClosureReason? ClosureReason { get; private set; }
         public string? Notes { get; private set; }
@@ -91,6 +92,12 @@ namespace JobHunting.Domain.Entities
         public void UpdatePostedSalaryRange(Money? salary) => PostedSalaryRange = salary;
         public void SetSource(ApplicationSource source) => Source = source;
         public void SetWorkType(WorkType workType) => WorkType = workType;
+        public void SetEmploymentType(EmploymentType? employmentType)
+        {
+            if (employmentType is { } value && !Enum.IsDefined(value))
+                throw new DomainException("Unsupported employment type");
+            EmploymentType = employmentType;
+        }
         public void SetAppliedDate(DateTime appliedDate) => AppliedDate = appliedDate;
         public void SetNotes(string? notes) => Notes = notes;
         public void SetLocation(Location location) => Location = location;

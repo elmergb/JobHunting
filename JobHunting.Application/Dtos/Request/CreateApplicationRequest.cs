@@ -1,5 +1,6 @@
 ﻿using JobHunting.Domain;
 using System;
+using JobHunting.Domain.ValueObjects;
 using System.Collections.Generic;
 using System.Text;
 
@@ -17,6 +18,8 @@ namespace JobHunting.Application.Dtos.Request
         decimal? PostedSalaryAmount = null,
         DateTime? AppliedDate = null,
         string? Status = null,
-        ApplicationClosureReason? ClosureReason = null
+        ApplicationClosureReason? ClosureReason = null,
+        EmploymentType? EmploymentType = null,
+        Location? Location = null
     );
 }

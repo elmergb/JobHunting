@@ -1,4 +1,5 @@
 using JobHunting.Domain.ValueObjects;
+using JobHunting.Domain;
 
 namespace JobHunting.Application.Dtos.Request;
 
@@ -15,4 +16,6 @@ public sealed record UpdateJobApplicationRequest(
     string? WorkType = null,
     DateTime? AppliedDate = null,
     string? Notes = null,
-    Location? Location = null);
+    Location? Location = null,
+    EmploymentType? EmploymentType = null,
+    bool ClearEmploymentType = false);

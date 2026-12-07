@@ -25,7 +25,8 @@ namespace JobHunting.Application.Dtos.Responses
         string? CompanyLocation = null,
         string? Notes = null,
         bool IsArchived = false,
-        Location? Location = null
+        Location? Location = null,
+        EmploymentType? EmploymentType = null
     );
 
     public record InterviewResponse(

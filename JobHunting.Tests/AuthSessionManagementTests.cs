@@ -43,7 +43,7 @@ public class AuthSessionManagementTests
     public async Task SessionResponseMarksSqlServerClockValuesAsUtc()
     {
         var owner = Guid.NewGuid();
-        var signIn = new DateTime(2026, 12, 5, 16, 30, 0, DateTimeKind.Unspecified);
+        var signIn = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
         var session = AuthSession.Create(owner, signIn, signIn.AddDays(1));
         var service = CreateService(owner, session.Id, new SessionStore { Sessions = [session] });
 
